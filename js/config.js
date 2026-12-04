@@ -8,16 +8,16 @@ const SHEET_BASE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSNMoGWuUj63
 
 // ── URL untuk setiap sheet (menggunakan GID yang tepat) ──────
 const SHEET_URLS = {
-  users:        SHEET_BASE + '?gid=315638049&single=true&output=csv',
-  uploadFolder: SHEET_BASE + '?gid=1893947278&single=true&output=csv',
-  panduan:      SHEET_BASE + '?gid=1779381867&single=true&output=csv',
-  website:      SHEET_BASE + '?gid=1614036605&single=true&output=csv',
-  penyelaras:   SHEET_BASE + '?gid=1717595195&single=true&output=csv',
-  aset:         SHEET_BASE + '?gid=1348336382&single=true&output=csv',
-  research:     SHEET_BASE + '?gid=1420826570&single=true&output=csv',
-  innovation:   SHEET_BASE + '?gid=1075449616&single=true&output=csv',
-  ip:           SHEET_BASE + '?gid=1892239167&single=true&output=csv',
-  grant:        SHEET_BASE + '?gid=1520160620&single=true&output=csv',
+  users:        SHEET_BASE + '?gid=315638049&output=csv',
+  uploadFolder: SHEET_BASE + '?gid=1893947278&output=csv',
+  panduan:      SHEET_BASE + '?gid=1779381867&output=csv',
+  website:      SHEET_BASE + '?gid=1614036605&output=csv',
+  penyelaras:   SHEET_BASE + '?gid=1717595195&output=csv',
+  aset:         SHEET_BASE + '?gid=1348336382&output=csv',
+  research:     SHEET_BASE + '?gid=1420826570&output=csv',
+  innovation:   SHEET_BASE + '?gid=1075449616&output=csv',
+  ip:           SHEET_BASE + '?gid=1892239167&output=csv',
+  grant:        SHEET_BASE + '?gid=1520160620&output=csv',
 };
 
 // ── Google Apps Script Web App URL ──────────────────────────
