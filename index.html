@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.stat-card.research  { border-top-color: #2563eb; }
+.stat-card.inovasi   { border-top-color: #16a34a; }
+.stat-card.ip        { border-top-color: #7c3aed; }
+.stat-card.geran     { border-top-color: #d97706; }
+.stat-card.aset      { border-top-color: #0891b2; }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <!-- Header -->
+  <header class="app-header" id="app-header"></header>
+
+  <!-- Sidebar -->
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div>
+        <div class="page-title">📊 Ringkasan Statistik</div>
+        <div class="page-subtitle">Pencapaian Penyelidikan, Inovasi &amp; Komersial — POLISAS</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="window.print()">🖨️ Print</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportDashboard()">📥 Export Excel</button>
+        <button class="btn btn-accent btn-sm" onclick="loadAll(true)">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <label>Filter:</label>
+      <select class="filter-select" id="f-year" onchange="applyFilters()">
+        <option value="">📅 Semua Tahun</option>
+      </select>
+      <select class="filter-select" id="f-dept" onchange="applyFilters()">
+        <option value="">🏢 Semua Jabatan</option>
+      </select>
+      <select class="filter-select" id="f-level" onchange="applyFilters()">
+        <option value="">🏆 Semua Level</option>
+      </select>
+      <select class="filter-select" id="f-sdg" onchange="applyFilters()">
+        <option value="">🌍 Semua Sustainability Development Goals</option>
+      </select>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="stat-grid" id="kpi-grid">
+      <div class="stat-card"><div class="spinner"></div></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-card-title">🔬 Penyelidikan Mengikut Jabatan</div>
+        <canvas id="chart-research-dept" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">💡 Inovasi Mengikut Tahun</div>
+        <canvas id="chart-inov-year" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">🌍 Taburan Sustainability Development Goals</div>
+        <canvas id="chart-sdg" height="220"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-title">💰 Nilai Geran Mengikut Jabatan (RM)</div>
+        <canvas id="chart-grant-dept" height="220"></canvas>
+      </div>
+    </div>
+
+    <!-- Recent Activity Table -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title">📋 Aktiviti Terbaru</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Modul</th>
+              <th>UID</th>
+              <th>Ketua / Pemimpin</th>
+              <th>Tajuk / Projek</th>
+              <th>Jabatan</th>
+              <th>Tahun</th>
+            </tr>
+          </thead>
+          <tbody id="recent-tbody">
+            <tr><td colspan="6" class="loading-cell"><div class="spinner"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="pagination-info" id="recent-info"></div>
+        <div id="recent-pagination"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/components.js"></script>
+<script>
+// ── Storan data ───────────────────────────────────────────────
+let DATA = { research: [], innovation: [], ip: [], grant: [], aset: [] };
+let charts = {};
+let recentPag;
+
+// ── Init ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  initPage('dashboard');
+  loadAll();
+  setInterval(() => loadAll(), REFRESH_INTERVAL);
+});
+
+// ── Load semua data ───────────────────────────────────────────
+async function loadAll(manual = false) {
+  setSyncStatus('Memuat...', true);
+  try {
+    const [r, i, ip, g, a] = await Promise.all([
+      fetchSheet('research'),
+      fetchSheet('innovation'),
+      fetchSheet('ip'),
+      fetchSheet('grant'),
+      fetchSheet('aset'),
+    ]);
+    DATA.research   = r;
+    DATA.innovation = i;
+    DATA.ip         = ip;
+    DATA.grant      = g;
+    DATA.aset       = a;
+    populateFilters();
+    applyFilters();
+    setSyncStatus('Dikemaskini ' + new Date().toLocaleTimeString('ms-MY'), true);
+    if (manual) showToast('Data telah dikemaskini!', 'success');
+  } catch (err) {
+    setSyncStatus('Gagal sambung', false);
+    showToast('Gagal memuatkan data. Semak sambungan internet.', 'error');
+  }
+}
+
+// ── Populate filter dropdowns ─────────────────────────────────
+function populateFilters() {
+  const years  = [...DATA.research, ...DATA.innovation, ...DATA.ip, ...DATA.grant, ...DATA.aset]
+    .map(r => r['Year'] || r['Tahun']).filter(Boolean).filter(v => v !== NULL_VAL);
+  const depts  = [...DATA.research, ...DATA.innovation, ...DATA.ip, ...DATA.grant]
+    .map(r => r['Department']).filter(Boolean).filter(v => v !== NULL_VAL);
+  const levels = [...DATA.research, ...DATA.innovation]
+    .map(r => r['Level']).filter(Boolean).filter(v => v !== NULL_VAL);
+  const sdgs   = [...DATA.research, ...DATA.innovation]
+    .map(r => r['Sustainability Development Goals']).filter(v => v && v !== NULL_VAL)
+    .flatMap(v => v.split(/[,;]/).map(s => s.trim())).filter(Boolean);
+
+  populateFilter('f-year',  years,  '📅 Semua Tahun');
+  populateFilter('f-dept',  depts,  '🏢 Semua Jabatan');
+  populateFilter('f-level', levels, '🏆 Semua Level');
+  populateFilter('f-sdg',   sdgs,   '🌍 Semua Sustainability Development Goals');
+}
+
+// ── Apply filters ─────────────────────────────────────────────
+function applyFilters() {
+  const yr   = document.getElementById('f-year')?.value  || '';
+  const dept = document.getElementById('f-dept')?.value  || '';
+  const lvl  = document.getElementById('f-level')?.value || '';
+  const sdg  = document.getElementById('f-sdg')?.value   || '';
+
+  const filterFn = (row, yearKey, deptKey) => {
+    if (yr   && (row[yearKey] || '') !== yr)   return false;
+    if (dept && deptKey && (row[deptKey] || '') !== dept) return false;
+    if (lvl  && (row['Level'] || '') !== lvl)  return false;
+    if (sdg  && !(row['Sustainability Development Goals'] || '').includes(sdg)) return false;
+    return true;
+  };
+
+  const fR  = DATA.research.filter(r  => filterFn(r, 'Year', 'Department'));
+  const fI  = DATA.innovation.filter(r => filterFn(r, 'Year', 'Department'));
+  const fIP = DATA.ip.filter(r         => filterFn(r, 'Year', 'Department'));
+  const fG  = DATA.grant.filter(r      => filterFn(r, 'Year', 'Department'));
+  const fA  = DATA.aset.filter(r       => filterFn(r, 'Tahun', null));
+
+  renderKPI(fR, fI, fIP, fG, fA);
+  renderCharts(fR, fI, fG);
+  renderRecent(fR, fI, fIP, fG, fA);
+}
+
+// ── Render KPI Cards ──────────────────────────────────────────
+function renderKPI(r, i, ip, g, a) {
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="stat-card research">
+      <div class="stat-icon">🔬</div>
+      <div class="stat-label">Penyelidikan</div>
+      <div class="stat-value">${r.length.toLocaleString()}</div>
+      <div class="stat-desc">Rekod Data Research</div>
+    </div>
+    <div class="stat-card inovasi">
+      <div class="stat-icon">💡</div>
+      <div class="stat-label">Inovasi</div>
+      <div class="stat-value">${i.length.toLocaleString()}</div>
+      <div class="stat-desc">Rekod Data Innovation</div>
+    </div>
+    <div class="stat-card ip">
+      <div class="stat-icon">⚖️</div>
+      <div class="stat-label">IP &amp; Komersial</div>
+      <div class="stat-value">${ip.length.toLocaleString()}</div>
+      <div class="stat-desc">Rekod Pendaftaran IP</div>
+    </div>
+    <div class="stat-card geran">
+      <div class="stat-icon">💰</div>
+      <div class="stat-label">Geran</div>
+      <div class="stat-value">${g.length.toLocaleString()}</div>
+      <div class="stat-desc">Rekod Data Geran</div>
+    </div>
+    <div class="stat-card aset">
+      <div class="stat-icon">🏛️</div>
+      <div class="stat-label">Aset Tak Ketara</div>
+      <div class="stat-value">${a.length.toLocaleString()}</div>
+      <div class="stat-desc">Rekod Aset</div>
+    </div>
+  `;
+}
+
+// ── Render Charts ─────────────────────────────────────────────
+function renderCharts(research, innovation, grant) {
+  // Helper: count by field
+  function countBy(arr, field) {
+    const map = {};
+    arr.forEach(r => {
+      const v = r[field];
+      if (!v || v === NULL_VAL) return;
+      map[v] = (map[v] || 0) + 1;
+    });
+    return map;
+  }
+  function sumBy(arr, field, valField) {
+    const map = {};
+    arr.forEach(r => {
+      const k = r[field];
+      const v = parseFloat(String(r[valField] || '0').replace(/[^0-9.]/g, '')) || 0;
+      if (!k || k === NULL_VAL) return;
+      map[k] = (map[k] || 0) + v;
+    });
+    return map;
+  }
+
+  const BLUE_PALETTE = ['#1e3a5f','#2a5298','#3b6cc7','#3b82d4','#60a5fa','#93c5fd','#bfdbfe','#dbeafe'];
+
+  function mkChart(id, type, labels, datasets, opts = {}) {
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart(ctx, {
+      type,
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: type === 'doughnut' ? 'right' : 'top', labels: { font: { size: 11 } } } },
+        scales: type !== 'doughnut' ? { y: { beginAtZero: true, ticks: { font: { size: 11 } } }, x: { ticks: { font: { size: 11 } } } } : {},
+        ...opts,
+      }
+    });
+  }
+
+  // Chart 1: Research by Department
+  const rdept = countBy(research, 'Department');
+  const rdkeys = Object.keys(rdept).sort();
+  mkChart('chart-research-dept', 'bar', rdkeys,
+    [{ label: 'Penyelidikan', data: rdkeys.map(k => rdept[k]), backgroundColor: BLUE_PALETTE }]);
+
+  // Chart 2: Innovation by Year
+  const iyear = countBy(innovation, 'Year');
+  const iykeys = Object.keys(iyear).sort();
+  mkChart('chart-inov-year', 'line', iykeys,
+    [{ label: 'Inovasi', data: iykeys.map(k => iyear[k]), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', tension: 0.3, fill: true }]);
+
+  // Chart 3: SDG Distribution (combine research + innovation)
+  const sdgMap = {};
+  [...research, ...innovation].forEach(r => {
+    const v = r['Sustainability Development Goals'];
+    if (!v || v === NULL_VAL) return;
+    v.split(/[,;]/).map(s => s.trim()).filter(Boolean).forEach(s => {
+      const key = s.length > 20 ? s.substring(0, 20) + '...' : s;
+      sdgMap[key] = (sdgMap[key] || 0) + 1;
+    });
+  });
+  const sdgKeys = Object.keys(sdgMap).sort();
+  mkChart('chart-sdg', 'doughnut', sdgKeys,
+    [{ data: sdgKeys.map(k => sdgMap[k]), backgroundColor: BLUE_PALETTE }]);
+
+  // Chart 4: Grant value by Department
+  const gdept = sumBy(grant, 'Department', 'Value');
+  const gdkeys = Object.keys(gdept).sort();
+  mkChart('chart-grant-dept', 'bar', gdkeys,
+    [{ label: 'Nilai (RM)', data: gdkeys.map(k => gdept[k]), backgroundColor: '#d97706' }]);
+}
+
+// ── Render Recent Activity ────────────────────────────────────
+function renderRecent(r, i, ip, g, a) {
+  const all = [
+    ...r.slice(-5).map(x => ({ modul: '🔬 Research',    uid: x['UID'], leader: x['Researcher Leader'], title: x['Title (Research & Innovation)'] || x['Title'] || NULL_VAL, dept: x['Department'], year: x['Year'] })),
+    ...i.slice(-5).map(x => ({ modul: '💡 Inovasi',     uid: x['UID'], leader: x['Team Leader'], title: x['Title Development / Innovation'] || x['Title'] || NULL_VAL, dept: x['Department'], year: x['Year'] })),
+    ...ip.slice(-3).map(x=> ({ modul: '⚖️ IP',          uid: x['UID'], leader: x['Team Leader'], title: x['Title Development / Innovation'] || x['Title'] || NULL_VAL, dept: x['Department'], year: x['Year'] })),
+    ...g.slice(-3).map(x => ({ modul: '💰 Geran',       uid: x['UID'], leader: x['Team Leader'], title: x['Title Project'] || NULL_VAL, dept: x['Department'], year: x['Year'] })),
+    ...a.slice(-2).map(x => ({ modul: '🏛️ Aset',        uid: x['UID'], leader: x['Nama Pembekal/Perekacipta'], title: x['Tajuk'] || NULL_VAL, dept: '—', year: x['Tahun'] })),
+  ];
+
+  if (!recentPag) {
+    recentPag = new Paginator({
+      data: all, pageSize: 10,
+      tbodyId: 'recent-tbody', infoId: 'recent-info', paginationId: 'recent-pagination',
+      renderFn: rows => rows.map(x => `
+        <tr>
+          <td><span class="badge badge-inst" style="font-size:0.68rem">${escHtml(x.modul)}</span></td>
+          <td style="font-family:monospace;font-size:0.75rem">${fmtVal(x.uid)}</td>
+          <td>${fmtVal(x.leader)}</td>
+          <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtVal(x.title)}</td>
+          <td>${fmtVal(x.dept)}</td>
+          <td>${fmtVal(x.year)}</td>
+        </tr>`).join('')
+    });
+  } else {
+    recentPag.setData(all);
+  }
+}
+
+// ── Export dashboard ke Excel ─────────────────────────────────
+function exportDashboard() {
+  const summary = [
+    { Modul: 'Penyelidikan', 'Jumlah Rekod': DATA.research.length },
+    { Modul: 'Inovasi',      'Jumlah Rekod': DATA.innovation.length },
+    { Modul: 'IP & Komersial','Jumlah Rekod': DATA.ip.length },
+    { Modul: 'Geran',        'Jumlah Rekod': DATA.grant.length },
+    { Modul: 'Aset Tak Ketara','Jumlah Rekod': DATA.aset.length },
+  ];
+  exportExcel(summary, 'DataUPIK-Summary-' + new Date().toISOString().slice(0,10));
+}
+</script>
+</body>
+</html>

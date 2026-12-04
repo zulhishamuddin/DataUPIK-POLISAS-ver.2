@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garis Panduan — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <div class="page-title">📖 Rujukan Garis Panduan</div>
+        <div class="page-subtitle">Panduan dan prosedur berkaitan penyelidikan, inovasi &amp; komersial POLISAS</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
+      </div>
+    </div>
+    <div id="panduan-container">
+      <div class="stat-card" style="text-align:center;padding:32px"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+<script src="js/config.js"></script><script src="js/utils.js"></script>
+<script src="js/auth.js"></script><script src="js/components.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => { initPage('panduan'); loadData(); });
+
+async function loadData(manual = false) {
+  setSyncStatus('Memuat...', true);
+  try {
+    const rows = await fetchSheet('panduan');
+    const container = document.getElementById('panduan-container');
+    if (!rows.length) { container.innerHTML = '<p class="empty-cell">Tiada data garis panduan.</p>'; return; }
+
+    // Try to detect columns dynamically
+    const keys = Object.keys(rows[0]);
+    container.innerHTML = `<div class="info-grid">${rows.map(r => {
+      const title = r[keys[0]] || r['Perkara'] || r['No'] || NULL_VAL;
+      const body  = keys.slice(1).map(k => r[k] && r[k] !== NULL_VAL ? `<div><strong>${escHtml(k)}:</strong> ${escHtml(r[k])}</div>` : '').join('');
+      const link  = keys.find(k => k.toLowerCase().includes('link') || k.toLowerCase().includes('url'));
+      const linkVal = link ? r[link] : null;
+      return `<div class="info-card">
+        <div class="info-card-title">${fmtVal(title)}</div>
+        <div class="info-card-body">${body || escHtml(Object.values(r).filter(v=>v&&v!==NULL_VAL).join(' · '))}</div>
+        ${linkVal && linkVal !== NULL_VAL ? `<a href="${escHtml(linkVal)}" target="_blank" class="info-card-link">🔗 Buka Pautan</a>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+    setSyncStatus('Dikemaskini ' + new Date().toLocaleTimeString('ms-MY'), true);
+    if (manual) showToast('Data dikemaskini!', 'success');
+  } catch { setSyncStatus('Gagal sambung', false); showToast('Gagal memuatkan data.', 'error'); }
+}
+</script>
+</body>
+</html>

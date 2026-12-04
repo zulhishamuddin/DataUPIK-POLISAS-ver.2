@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inovasi — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <div class="page-title">💡 Data Inovasi</div>
+        <div class="page-subtitle">Senarai rekod inovasi &amp; pembangunan POLISAS</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-accent btn-sm" onclick="requireAuth(()=>openForm())">➕ Tambah Data</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportExcel(allData,'DataUPIK-Inovasi')">📥 Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <label>Filter:</label>
+      <select class="filter-select" id="f-year"  onchange="applyFilters()"><option value="">📅 Semua Tahun</option></select>
+      <select class="filter-select" id="f-dept"  onchange="applyFilters()"><option value="">🏢 Semua Jabatan</option></select>
+      <select class="filter-select" id="f-level" onchange="applyFilters()"><option value="">🏆 Semua Level</option></select>
+      <select class="filter-select" id="f-type"  onchange="applyFilters()"><option value="">💡 Semua Jenis Inovasi</option></select>
+      <select class="filter-select" id="f-sdg"   onchange="applyFilters()"><option value="">🌍 Semua Sustainability Development Goals</option></select>
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="search" placeholder="Cari nama, tajuk..." oninput="applyFilters()">
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title">Senarai Data Innovation</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>UID</th><th>Ketua Pasukan</th><th>Tajuk</th><th>Jenis</th>
+              <th>Level</th><th>Achievement</th><th>Jabatan</th><th>Tahun</th>
+              <th>SDG</th><th>Dokumen</th>
+              <th class="admin-only" style="display:none">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="data-tbody">
+            <tr><td colspan="11" class="loading-cell"><div class="spinner"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="pagination-info" id="data-info"></div>
+        <div id="data-pagination"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Form Modal -->
+<div class="modal-overlay" id="form-modal-overlay" onclick="if(event.target===this)closeForm()">
+  <div class="modal-box modal-box-lg">
+    <button class="modal-close" onclick="closeForm()">✕</button>
+    <div class="modal-title" id="form-modal-title">➕ Tambah Data Inovasi</div>
+    <div class="modal-subtitle">Sila isi maklumat dengan lengkap</div>
+    <div class="alert alert-danger" id="form-alert"></div>
+
+    <div class="form-section-title">👥 Maklumat Pasukan</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Team Leader <span class="req">*</span></label>
+        <input type="text" class="form-control" id="f-leader" placeholder="Ketua pasukan"></div>
+      <div class="form-group"><label class="form-label">Teams Member 1</label>
+        <input type="text" class="form-control" id="f-m1" placeholder="Ahli pasukan 1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Teams Member 2</label>
+        <input type="text" class="form-control" id="f-m2"></div>
+      <div class="form-group"><label class="form-label">Teams Member 3</label>
+        <input type="text" class="form-control" id="f-m3"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Teams Member 4</label>
+        <input type="text" class="form-control" id="f-m4"></div>
+      <div class="form-group"><label class="form-label">Teams Member 5</label>
+        <input type="text" class="form-control" id="f-m5"></div>
+    </div>
+
+    <div class="form-section-title">💡 Maklumat Inovasi</div>
+    <div class="form-row form-row-1">
+      <div class="form-group"><label class="form-label">Tajuk Development / Innovation <span class="req">*</span></label>
+        <input type="text" class="form-control" id="f-title" placeholder="Tajuk inovasi"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">IP Number</label>
+        <input type="text" class="form-control" id="f-ip" placeholder="Nombor IP"></div>
+      <div class="form-group"><label class="form-label">ISSN/ISBN</label>
+        <input type="text" class="form-control" id="f-issn" placeholder="ISSN/ISBN"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Type of Innovation</label>
+        <select class="form-control" id="f-type-inov">
+          <option value="">-- Pilih --</option>
+          <option>Product</option><option>Process</option><option>Service</option>
+          <option>Technology</option><option>Social Innovation</option><option>Lain-lain</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">Achievement</label>
+        <input type="text" class="form-control" id="f-achievement" placeholder="Contoh: Gold"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Organizer</label>
+        <input type="text" class="form-control" id="f-organizer" placeholder="Penganjur"></div>
+      <div class="form-group"><label class="form-label">Industry/Institution</label>
+        <input type="text" class="form-control" id="f-industry" placeholder="Industri/Institusi"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Consultancy Title</label>
+        <input type="text" class="form-control" id="f-consult" placeholder="Tajuk perundingan"></div>
+      <div class="form-group"><label class="form-label">Grant Name</label>
+        <input type="text" class="form-control" id="f-grant" placeholder="Nama geran"></div>
+    </div>
+
+    <div class="form-section-title">📅 Maklumat Projek</div>
+    <div class="form-row form-row-3">
+      <div class="form-group"><label class="form-label">Date of Completion</label>
+        <input type="date" class="form-control" id="f-date"></div>
+      <div class="form-group"><label class="form-label">Duration (months)</label>
+        <input type="number" class="form-control" id="f-duration" min="1"></div>
+      <div class="form-group"><label class="form-label">Year <span class="req">*</span></label>
+        <input type="number" class="form-control" id="f-year-form" placeholder="2024" min="2000" max="2099"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Department <span class="req">*</span></label>
+        <select class="form-control" id="f-dept-form"><option value="">-- Pilih --</option></select></div>
+      <div class="form-group"><label class="form-label">Level</label>
+        <select class="form-control" id="f-level-form">
+          <option value="">-- Pilih --</option>
+          <option>International</option><option>National</option><option>Institution</option>
+        </select></div>
+    </div>
+
+    <div class="form-section-title">📁 Link Dokumen (Google Drive)</div>
+    <div class="form-row form-row-3">
+      <div class="form-group"><label class="form-label">File Surat/Sijil (link)</label>
+        <input type="url" class="form-control" id="f-file-sijil" placeholder="https://drive.google.com/...">
+        <div class="form-hint">Upload ke <a href="https://drive.google.com/drive/folders/13KQ8xhqZdwVxj59TFFzblYGW2eNgN1IP" target="_blank" style="color:var(--accent)">Folder Inovasi</a></div></div>
+      <div class="form-group"><label class="form-label">File Poster Inovasi (link)</label>
+        <input type="url" class="form-control" id="f-file-poster" placeholder="https://drive.google.com/..."></div>
+      <div class="form-group"><label class="form-label">File Gambar Produk (link)</label>
+        <input type="url" class="form-control" id="f-file-gambar" placeholder="https://drive.google.com/..."></div>
+    </div>
+
+    <div class="form-section-title">🌍 SDG &amp; Catatan</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Sustainability Development Goals</label>
+        <input type="text" class="form-control" id="f-sdg-form" placeholder="Contoh: SDG 4, SDG 9"></div>
+      <div class="form-group"><label class="form-label">Remarks</label>
+        <textarea class="form-control" id="f-remarks"></textarea></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeForm()">Batal</button>
+      <button class="btn btn-primary" id="form-submit-btn" onclick="submitForm()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/components.js"></script>
+<script>
+let allData = [], paginator, editUid = null;
+const SHEET_NAME = 'Data Innovation';
+
+document.addEventListener('DOMContentLoaded', () => {
+  initPage('inovasi');
+  JABATAN_LIST.forEach(j => {
+    const o = document.createElement('option'); o.value = j.kod; o.textContent = `${j.kod} — ${j.nama}`;
+    document.getElementById('f-dept-form').appendChild(o);
+  });
+  loadData();
+  setInterval(() => loadData(), REFRESH_INTERVAL);
+});
+
+async function loadData(manual = false) {
+  setSyncStatus('Memuat...', true);
+  try {
+    allData = await fetchSheet('innovation');
+    populateFilter('f-year',  allData.map(r => r['Year']),       '📅 Semua Tahun');
+    populateFilter('f-dept',  allData.map(r => r['Department']), '🏢 Semua Jabatan');
+    populateFilter('f-level', allData.map(r => r['Level']),      '🏆 Semua Level');
+    populateFilter('f-type',  allData.map(r => r['Type of Innovation / Development']), '💡 Semua Jenis');
+    const sdgs = allData.flatMap(r => (r['Sustainability Development Goals']||'').split(/[,;]/).map(s=>s.trim())).filter(Boolean);
+    populateFilter('f-sdg', sdgs, '🌍 Semua Sustainability Development Goals');
+    applyFilters();
+    setSyncStatus('Dikemaskini ' + new Date().toLocaleTimeString('ms-MY'), true);
+    if (manual) showToast('Data dikemaskini!', 'success');
+  } catch { setSyncStatus('Gagal sambung', false); showToast('Gagal memuatkan data.', 'error'); }
+}
+
+function applyFilters() {
+  const yr   = document.getElementById('f-year')?.value  || '';
+  const dept = document.getElementById('f-dept')?.value  || '';
+  const lvl  = document.getElementById('f-level')?.value || '';
+  const type = document.getElementById('f-type')?.value  || '';
+  const sdg  = document.getElementById('f-sdg')?.value   || '';
+  const q    = (document.getElementById('search')?.value || '').toLowerCase();
+  const filtered = allData.filter(r => {
+    if (yr   && r['Year']       !== yr)   return false;
+    if (dept && r['Department'] !== dept) return false;
+    if (lvl  && r['Level']      !== lvl)  return false;
+    if (type && r['Type of Innovation / Development'] !== type) return false;
+    if (sdg  && !(r['Sustainability Development Goals']||'').includes(sdg)) return false;
+    if (q    && !JSON.stringify(r).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!paginator) {
+    paginator = new Paginator({ data: filtered, pageSize: 15, tbodyId: 'data-tbody', infoId: 'data-info', paginationId: 'data-pagination', renderFn: renderRows });
+  } else { paginator.setData(filtered); paginator.filtered = filtered; paginator.page = 1; paginator.render(); }
+}
+
+function renderRows(rows) {
+  const admin = isAdmin();
+  return rows.map(r => `<tr>
+    <td style="font-family:monospace;font-size:0.72rem">${fmtVal(r['UID'])}</td>
+    <td>${fmtVal(r['Team Leader'])}</td>
+    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r['Title Development / Innovation']||'')}">
+      ${fmtVal(r['Title Development / Innovation'])}</td>
+    <td>${fmtVal(r['Type of Innovation / Development'])}</td>
+    <td>${levelBadge(r['Level'])}</td>
+    <td>${achievementBadge(r['Achievement'])}</td>
+    <td>${fmtVal(r['Department'])}</td>
+    <td>${fmtVal(r['Year'])}</td>
+    <td>${sdgTags(r['Sustainability Development Goals'])}</td>
+    <td style="white-space:nowrap">
+      ${docBtn('Surat/Sijil', r['File(Surat/Sijil)'], '📜')}
+      ${docBtn('Poster', r['File (Poster inovasi)'], '🖼️')}
+      ${docBtn('Gambar Produk', r['File (Gambar Produk)'], '📸')}
+    </td>
+    ${admin ? `<td style="white-space:nowrap">
+      <button class="btn btn-icon" onclick="editRow('${escHtml(r['UID'])}')">✏️</button>
+      <button class="btn btn-icon" onclick="deleteRow('${escHtml(r['UID'])}')">🗑️</button>
+    </td>` : '<td class="admin-only" style="display:none"></td>'}
+  </tr>`).join('');
+}
+
+function openForm(uid=null) {
+  editUid = uid;
+  document.getElementById('form-modal-title').textContent = uid ? '✏️ Edit Data Inovasi' : '➕ Tambah Data Inovasi';
+  document.querySelectorAll('.form-control').forEach(el => el.value = '');
+  document.getElementById('form-alert').classList.remove('show');
+  document.getElementById('form-modal-overlay').classList.add('open');
+}
+function closeForm() { document.getElementById('form-modal-overlay').classList.remove('open'); editUid = null; }
+
+async function editRow(uid) {
+  requireAdmin(async () => {
+    openForm(uid);
+    document.getElementById('form-submit-btn').disabled = true;
+    try {
+      const res = await callAppsScript({ action: 'getRow', sheet: SHEET_NAME, uid });
+      if (res.result === 'success') {
+        const d = res.data, sv = (id, key) => { const el = document.getElementById(id); if(el) el.value = d[key]===NULL_VAL?'':(d[key]||''); };
+        sv('f-leader','Team Leader'); sv('f-m1','Teams member 1'); sv('f-m2','Teams member 2');
+        sv('f-m3','Teams member 3'); sv('f-m4','Teams member 4'); sv('f-m5','Teams member 5');
+        sv('f-title','Title Development / Innovation'); sv('f-ip','Intelectual Property (IP) Number');
+        sv('f-issn','ISSN/ISBN/eISBN/eISSN'); sv('f-type-inov','Type of Innovation / Development');
+        sv('f-consult','Consultancy Title'); sv('f-grant','Grant name');
+        sv('f-achievement','Achievement'); sv('f-organizer','Organizer'); sv('f-industry','Industry or institutions involved in research & development');
+        sv('f-date','Date of Completion'); sv('f-duration','Duration (months)');
+        sv('f-year-form','Year'); sv('f-dept-form','Department'); sv('f-level-form','Level');
+        sv('f-file-sijil','File(Surat/Sijil)'); sv('f-file-poster','File (Poster inovasi)'); sv('f-file-gambar','File (Gambar Produk)');
+        sv('f-sdg-form','Sustainability Development Goals'); sv('f-remarks','Remarks');
+      } else showToast('Gagal: ' + res.message, 'error');
+    } catch { showToast('Ralat sambungan.', 'error'); }
+    document.getElementById('form-submit-btn').disabled = false;
+  });
+}
+
+async function deleteRow(uid) {
+  requireAdmin(() => { showConfirm('🗑️ Padam', `Padam UID: ${uid}?`, 'Padam', async () => {
+    const res = await callAppsScript({ action: 'delete', sheet: SHEET_NAME, uid });
+    if (res.result === 'success') { showToast('Dipadam!', 'success'); setTimeout(() => loadData(), 1500); }
+    else showToast('Gagal: ' + res.message, 'error');
+  }); });
+}
+
+async function submitForm() {
+  const leader = document.getElementById('f-leader').value.trim();
+  const title  = document.getElementById('f-title').value.trim();
+  const dept   = document.getElementById('f-dept-form').value;
+  const year   = document.getElementById('f-year-form').value.trim();
+  if (!leader || !title || !dept || !year) {
+    document.getElementById('form-alert').textContent = 'Sila isi Team Leader, Tajuk, Jabatan dan Tahun.';
+    document.getElementById('form-alert').classList.add('show'); return;
+  }
+  const btn = document.getElementById('form-submit-btn');
+  btn.disabled = true; btn.textContent = '⏳ Menyimpan...';
+  const v = id => document.getElementById(id)?.value.trim() || NULL_VAL;
+  const data = {
+    'Team Leader': leader, 'Teams member 1': v('f-m1'), 'Teams member 2': v('f-m2'),
+    'Teams member 3': v('f-m3'), 'Teams member 4': v('f-m4'), 'Teams member 5': v('f-m5'),
+    'Title Development / Innovation': title, 'Intelectual Property (IP) Number': v('f-ip'),
+    'ISSN/ISBN/eISBN/eISSN': v('f-issn'), 'Type of Innovation / Development': v('f-type-inov'),
+    'Consultancy Title': v('f-consult'), 'Grant name': v('f-grant'),
+    'Achievement': v('f-achievement'), 'Organizer': v('f-organizer'),
+    'Industry or institutions involved in research & development': v('f-industry'),
+    'Date of Completion': v('f-date'), 'Duration (months)': v('f-duration'),
+    'Year': year, 'Department': dept, 'Level': v('f-level-form'),
+    'File(Surat/Sijil)': v('f-file-sijil'), 'File (Poster inovasi)': v('f-file-poster'),
+    'File (Gambar Produk)': v('f-file-gambar'),
+    'Sustainability Development Goals': v('f-sdg-form'), 'Remarks': v('f-remarks'),
+  };
+  try {
+    const res = await callAppsScript(editUid ? { action:'edit', sheet: SHEET_NAME, uid: editUid, data } : { action:'append', sheet: SHEET_NAME, data });
+    if (res.result === 'success') { showToast(editUid ? 'Dikemaskini!' : 'Disimpan! UID: '+res.uid, 'success'); closeForm(); setTimeout(()=>loadData(),2000); }
+    else { document.getElementById('form-alert').textContent = 'Gagal: ' + (res.message||'Cuba semula.'); document.getElementById('form-alert').classList.add('show'); }
+  } catch { document.getElementById('form-alert').textContent = 'Ralat sambungan.'; document.getElementById('form-alert').classList.add('show'); }
+  btn.disabled = false; btn.textContent = '💾 Simpan';
+}
+</script>
+</body>
+</html>

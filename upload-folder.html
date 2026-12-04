@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upload Folder — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <div class="page-title">📁 Folder Upload Dokumen</div>
+        <div class="page-subtitle">Klik butang di bawah untuk membuka folder Google Drive dan upload dokumen berkaitan</div>
+      </div>
+    </div>
+
+    <!-- Info box -->
+    <div class="alert alert-info show" style="margin-bottom:20px">
+      <strong>📌 Cara Upload Dokumen:</strong><br>
+      1. Klik butang <strong>"Buka Folder"</strong> untuk kategori berkaitan.<br>
+      2. Log masuk Google dengan akaun POLISAS anda.<br>
+      3. Upload fail (PDF/gambar) ke dalam folder tersebut.<br>
+      4. Klik kanan fail yang diupload → <strong>"Get link"</strong> → Copy link.<br>
+      5. Tampal link tersebut ke dalam form <strong>Tambah Data</strong> di halaman modul berkaitan.
+    </div>
+
+    <div class="upload-grid">
+      <div class="upload-card">
+        <div class="upload-card-icon">🔬</div>
+        <div class="upload-card-title">Data Penyelidikan</div>
+        <div class="upload-card-desc">Upload fail cover jurnal, isi kandungan, dan full paper berkaitan penyelidikan &amp; penerbitan.</div>
+        <a href="https://drive.google.com/drive/folders/1qVR_U5nrpGLkynk9IuhpXGgYiSNI1dPp" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top:4px">📂 Buka Folder</a>
+      </div>
+
+      <div class="upload-card">
+        <div class="upload-card-icon">💡</div>
+        <div class="upload-card-title">Data Inovasi</div>
+        <div class="upload-card-desc">Upload surat sijil, poster inovasi, dan gambar produk berkaitan projek inovasi.</div>
+        <a href="https://drive.google.com/drive/folders/13KQ8xhqZdwVxj59TFFzblYGW2eNgN1IP" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top:4px">📂 Buka Folder</a>
+      </div>
+
+      <div class="upload-card">
+        <div class="upload-card-icon">⚖️</div>
+        <div class="upload-card-title">Data IP &amp; Komersial</div>
+        <div class="upload-card-desc">Upload resit pendaftaran, sijil IP, dan dokumen pendaftaran MyIPO.</div>
+        <a href="https://drive.google.com/drive/folders/1lW1bUwZIFVEpYwsY7uBUC_T9hEJvyhsh" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top:4px">📂 Buka Folder</a>
+      </div>
+
+      <div class="upload-card">
+        <div class="upload-card-icon">💰</div>
+        <div class="upload-card-title">Data Geran</div>
+        <div class="upload-card-desc">Upload surat tawaran geran dan laporan lengkap projek geran penyelidikan.</div>
+        <a href="https://drive.google.com/drive/folders/1OBq6qKko2TDqtmitrdWLo8H_U3ZetGKV" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top:4px">📂 Buka Folder</a>
+      </div>
+
+      <div class="upload-card">
+        <div class="upload-card-icon">🏛️</div>
+        <div class="upload-card-title">Data Aset Tak Ketara</div>
+        <div class="upload-card-desc">Upload dokumen berkaitan aset tak ketara seperti sijil, invois, dan rekod penerimaan.</div>
+        <a href="https://drive.google.com/drive/folders/1gKV30SDXsXso5z7TYjkiSkbIILOtuidM" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="margin-top:4px">📂 Buka Folder</a>
+      </div>
+    </div>
+
+    <!-- Reminder -->
+    <div class="table-card" style="margin-top:8px">
+      <div class="table-card-header">
+        <div class="table-card-title">💡 Peringatan Penting</div>
+      </div>
+      <div style="padding:16px 18px">
+        <ul style="font-size:0.85rem;line-height:2;padding-left:20px;color:var(--text)">
+          <li>Pastikan fail yang diupload dalam format <strong>PDF</strong> atau gambar (JPG/PNG).</li>
+          <li>Namakan fail dengan format: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">NAMA_TAJUK_TAHUN.pdf</code></li>
+          <li>Selepas upload, tetapkan permission fail kepada <strong>"Anyone with the link can view"</strong> supaya link boleh dibuka dalam dashboard.</li>
+          <li>Link yang dicopy mesti dalam format: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">https://drive.google.com/file/d/...</code></li>
+          <li>Hubungi penyelaras UPIK jika ada masalah akses folder.</li>
+        </ul>
+      </div>
+    </div>
+
+  </main>
+</div>
+<script src="js/config.js"></script><script src="js/utils.js"></script>
+<script src="js/auth.js"></script><script src="js/components.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => { initPage('upload'); });
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aset Tak Ketara — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <div class="page-title">🏛️ Data Aset Tak Ketara</div>
+        <div class="page-subtitle">Senarai rekod aset tak ketara POLISAS</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-accent btn-sm" onclick="requireAuth(()=>openForm())">➕ Tambah Data</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportExcel(allData,'DataUPIK-Aset')">📥 Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <label>Filter:</label>
+      <select class="filter-select" id="f-year"   onchange="applyFilters()"><option value="">📅 Semua Tahun</option></select>
+      <select class="filter-select" id="f-cara"   onchange="applyFilters()"><option value="">🏷️ Semua Cara Diperolehi</option></select>
+      <select class="filter-select" id="f-status" onchange="applyFilters()"><option value="">🔖 Semua Status</option></select>
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="search" placeholder="Cari tajuk, pembekal..." oninput="applyFilters()">
+      </div>
+    </div>
+    <div class="table-card">
+      <div class="table-card-header"><div class="table-card-title">Senarai Data Aset Tak Ketara</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>UID</th><th>Pembekal/Perekacipta</th><th>Tajuk</th>
+            <th>Cara Diperolehi</th><th>Tarikh Terima</th><th>Harga Asal (RM)</th>
+            <th>Tahun</th><th>Lokasi</th><th>Nilai Semasa (RM)</th><th>Status</th>
+            <th class="admin-only" style="display:none">Tindakan</th>
+          </tr></thead>
+          <tbody id="data-tbody"><tr><td colspan="11" class="loading-cell"><div class="spinner"></div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="pagination-info" id="data-info"></div>
+        <div id="data-pagination"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Form Modal -->
+<div class="modal-overlay" id="form-modal-overlay" onclick="if(event.target===this)closeForm()">
+  <div class="modal-box modal-box-lg">
+    <button class="modal-close" onclick="closeForm()">✕</button>
+    <div class="modal-title" id="form-modal-title">➕ Tambah Data Aset Tak Ketara</div>
+    <div class="modal-subtitle">Sila isi maklumat dengan lengkap</div>
+    <div class="alert alert-danger" id="form-alert"></div>
+
+    <div class="form-section-title">🏛️ Maklumat Aset</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Nama Pembekal / Perekacipta <span class="req">*</span></label>
+        <input type="text" class="form-control" id="f-pembekal" placeholder="Nama pembekal atau perekacipta"></div>
+      <div class="form-group"><label class="form-label">Tajuk <span class="req">*</span></label>
+        <input type="text" class="form-control" id="f-tajuk" placeholder="Tajuk aset"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Cara Aset Diperolehi</label>
+        <select class="form-control" id="f-cara-form">
+          <option value="">-- Pilih --</option>
+          <option>Beli</option><option>Hadiah</option><option>Pindahan</option><option>Lain-lain</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">Tarikh Terima</label>
+        <input type="date" class="form-control" id="f-tarikh"></div>
+    </div>
+    <div class="form-row form-row-3">
+      <div class="form-group"><label class="form-label">Harga Perolehan Asal (RM)</label>
+        <input type="number" class="form-control" id="f-harga" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="form-group"><label class="form-label">Tahun <span class="req">*</span></label>
+        <input type="number" class="form-control" id="f-tahun" placeholder="2024" min="2000" max="2099"></div>
+      <div class="form-group"><label class="form-label">Lokasi</label>
+        <input type="text" class="form-control" id="f-lokasi" placeholder="Contoh: Makmal A2"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Anggaran Nilai Semasa (RM)</label>
+        <input type="number" class="form-control" id="f-nilai" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="form-group"><label class="form-label">Status Aset</label>
+        <select class="form-control" id="f-status-form">
+          <option value="">-- Pilih --</option>
+          <option>Aktif</option><option>Pindahan</option><option>Pelupusan</option><option>Hapus Kira</option>
+        </select></div>
+    </div>
+    <div class="form-row form-row-1">
+      <div class="form-group">
+        <label class="form-label">No. Siri Pendaftaran</label>
+        <input type="text" class="form-control" id="f-siri" placeholder="Dijana oleh admin — boleh kosongkan">
+        <div class="form-hint">Admin boleh isi nombor siri pendaftaran aset.</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeForm()">Batal</button>
+      <button class="btn btn-primary" id="form-submit-btn" onclick="submitForm()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="js/config.js"></script><script src="js/utils.js"></script>
+<script src="js/auth.js"></script><script src="js/components.js"></script>
+<script>
+let allData=[], paginator, editUid=null;
+const SHEET_NAME='Data Aset Tak Ketara';
+
+document.addEventListener('DOMContentLoaded',()=>{
+  initPage('aset');
+  loadData(); setInterval(()=>loadData(), REFRESH_INTERVAL);
+});
+
+async function loadData(manual=false){
+  setSyncStatus('Memuat...',true);
+  try{
+    allData=await fetchSheet('aset');
+    populateFilter('f-year',  allData.map(r=>r['Tahun']),'📅 Semua Tahun');
+    populateFilter('f-cara',  allData.map(r=>r['Cara Aset Diperolehi']),'🏷️ Semua Cara Diperolehi');
+    populateFilter('f-status',allData.map(r=>r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']),'🔖 Semua Status');
+    applyFilters();
+    setSyncStatus('Dikemaskini '+new Date().toLocaleTimeString('ms-MY'),true);
+    if(manual) showToast('Data dikemaskini!','success');
+  }catch{ setSyncStatus('Gagal sambung',false); showToast('Gagal memuatkan data.','error'); }
+}
+
+function applyFilters(){
+  const yr=document.getElementById('f-year')?.value||'';
+  const cara=document.getElementById('f-cara')?.value||'';
+  const status=document.getElementById('f-status')?.value||'';
+  const q=(document.getElementById('search')?.value||'').toLowerCase();
+  const filtered=allData.filter(r=>{
+    if(yr && r['Tahun']!==yr) return false;
+    if(cara && r['Cara Aset Diperolehi']!==cara) return false;
+    if(status && r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']!==status) return false;
+    if(q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(!paginator){ paginator=new Paginator({data:filtered,pageSize:15,tbodyId:'data-tbody',infoId:'data-info',paginationId:'data-pagination',renderFn:renderRows}); }
+  else{ paginator.setData(filtered); paginator.filtered=filtered; paginator.page=1; paginator.render(); }
+}
+
+function renderRows(rows){
+  const admin=isAdmin();
+  return rows.map(r=>`<tr>
+    <td style="font-family:monospace;font-size:0.72rem">${fmtVal(r['UID'])}</td>
+    <td>${fmtVal(r['Nama Pembekal/Perekacipta'])}</td>
+    <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${fmtVal(r['Tajuk'])}</td>
+    <td>${fmtVal(r['Cara Aset Diperolehi'])}</td>
+    <td>${fmtDate(r['Tarikh Terima'])}</td>
+    <td>${fmtRm(r['Harga Perolehan Asal (RM)'])}</td>
+    <td>${fmtVal(r['Tahun'])}</td>
+    <td>${fmtVal(r['Lokasi'])}</td>
+    <td>${fmtRm(r['Anggaran Nilai Semasa (RM)'])}</td>
+    <td><span class="badge badge-inst" style="font-size:0.68rem">${escHtml(r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']||'—')}</span></td>
+    ${admin?`<td style="white-space:nowrap"><button class="btn btn-icon" onclick="editRow('${escHtml(r['UID'])}')">✏️</button><button class="btn btn-icon" onclick="deleteRow('${escHtml(r['UID'])}')">🗑️</button></td>`:'<td class="admin-only" style="display:none"></td>'}
+  </tr>`).join('');
+}
+
+function openForm(uid=null){ editUid=uid; document.getElementById('form-modal-title').textContent=uid?'✏️ Edit Data Aset':'➕ Tambah Data Aset Tak Ketara'; document.querySelectorAll('.form-control').forEach(el=>el.value=''); document.getElementById('form-alert').classList.remove('show'); document.getElementById('form-modal-overlay').classList.add('open'); }
+function closeForm(){ document.getElementById('form-modal-overlay').classList.remove('open'); editUid=null; }
+
+async function editRow(uid){
+  requireAdmin(async()=>{
+    openForm(uid); document.getElementById('form-submit-btn').disabled=true;
+    try{
+      const res=await callAppsScript({action:'getRow',sheet:SHEET_NAME,uid});
+      if(res.result==='success'){
+        const d=res.data,sv=(id,key)=>{const el=document.getElementById(id);if(el)el.value=d[key]===NULL_VAL?'':(d[key]||'');};
+        sv('f-pembekal','Nama Pembekal/Perekacipta');sv('f-siri','No. Siri Pendaftaran (Sila Kosongkan)');sv('f-tajuk','Tajuk');
+        sv('f-cara-form','Cara Aset Diperolehi');sv('f-tarikh','Tarikh Terima');sv('f-harga','Harga Perolehan Asal (RM)');
+        sv('f-tahun','Tahun');sv('f-lokasi','Lokasi');sv('f-nilai','Anggaran Nilai Semasa (RM)');
+        sv('f-status-form','Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)');
+      } else showToast('Gagal: '+res.message,'error');
+    }catch{ showToast('Ralat sambungan.','error'); }
+    document.getElementById('form-submit-btn').disabled=false;
+  });
+}
+async function deleteRow(uid){ requireAdmin(()=>{ showConfirm('🗑️ Padam',`Padam UID: ${uid}?`,'Padam',async()=>{ const res=await callAppsScript({action:'delete',sheet:SHEET_NAME,uid}); if(res.result==='success'){showToast('Dipadam!','success');setTimeout(()=>loadData(),1500);}else showToast('Gagal: '+res.message,'error'); }); }); }
+
+async function submitForm(){
+  const pembekal=document.getElementById('f-pembekal').value.trim();
+  const tajuk=document.getElementById('f-tajuk').value.trim();
+  const tahun=document.getElementById('f-tahun').value.trim();
+  if(!pembekal||!tajuk||!tahun){ document.getElementById('form-alert').textContent='Sila isi Pembekal/Perekacipta, Tajuk dan Tahun.'; document.getElementById('form-alert').classList.add('show'); return; }
+  const btn=document.getElementById('form-submit-btn'); btn.disabled=true; btn.textContent='⏳ Menyimpan...';
+  const v=id=>document.getElementById(id)?.value.trim()||NULL_VAL;
+  const data={'Nama Pembekal/Perekacipta':pembekal,'No. Siri Pendaftaran (Sila Kosongkan)':v('f-siri'),'Tajuk':tajuk,
+    'Cara Aset Diperolehi':v('f-cara-form'),'Tarikh Terima':v('f-tarikh'),'Harga Perolehan Asal (RM)':v('f-harga'),
+    'Tahun':tahun,'Lokasi':v('f-lokasi'),'Anggaran Nilai Semasa (RM)':v('f-nilai'),
+    'Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)':v('f-status-form')};
+  try{
+    const res=await callAppsScript(editUid?{action:'edit',sheet:SHEET_NAME,uid:editUid,data}:{action:'append',sheet:SHEET_NAME,data});
+    if(res.result==='success'){showToast(editUid?'Dikemaskini!':'Disimpan! UID: '+res.uid,'success');closeForm();setTimeout(()=>loadData(),2000);}
+    else{document.getElementById('form-alert').textContent='Gagal: '+(res.message||'Cuba semula.');document.getElementById('form-alert').classList.add('show');}
+  }catch{document.getElementById('form-alert').textContent='Ralat sambungan.';document.getElementById('form-alert').classList.add('show');}
+  btn.disabled=false;btn.textContent='💾 Simpan';
+}
+</script>
+</body>
+</html>

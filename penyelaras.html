@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Penyelaras UPIK — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <div class="page-title">👥 Penyelaras UPIK</div>
+        <div class="page-subtitle">Direktori Penyelaras Unit Penyelidikan, Inovasi &amp; Komersial POLISAS</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
+      </div>
+    </div>
+    <div id="penyelaras-container">
+      <div class="stat-card" style="text-align:center;padding:32px"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+<script src="js/config.js"></script><script src="js/utils.js"></script>
+<script src="js/auth.js"></script><script src="js/components.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => { initPage('penyelaras'); loadData(); });
+
+async function loadData(manual = false) {
+  setSyncStatus('Memuat...', true);
+  try {
+    const rows = await fetchSheet('penyelaras');
+    const container = document.getElementById('penyelaras-container');
+    if (!rows.length) { container.innerHTML = '<p class="empty-cell">Tiada data penyelaras.</p>'; return; }
+
+    container.innerHTML = `<div class="penyelaras-grid">${rows.map(r => {
+      const nama      = r['Nama'] || r[Object.keys(r)[0]] || '—';
+      const portfolio = r['Portfolio'] || r[Object.keys(r)[1]] || '';
+      const jabatan   = r['Jabatan']  || r[Object.keys(r)[2]] || '';
+      const email     = r['email']    || r['Email'] || r[Object.keys(r)[3]] || '';
+
+      // Generate avatar initials from name
+      const initials = nama.replace(/^(Dr\.|Ts\.|Prof\.|En\.|Pn\.|Dr)/gi,'').trim()
+        .split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?';
+
+      return `<div class="penyelaras-card">
+        <div class="penyelaras-avatar">${initials}</div>
+        <div class="penyelaras-name">${escHtml(nama)}</div>
+        ${portfolio && portfolio !== NULL_VAL ? `<div class="penyelaras-portfolio">${escHtml(portfolio)}</div>` : ''}
+        ${jabatan && jabatan !== NULL_VAL ? `<div class="penyelaras-jabatan">📍 ${escHtml(jabatan)}</div>` : ''}
+        ${email && email !== NULL_VAL ? `<a href="mailto:${escHtml(email)}" class="penyelaras-email">✉️ ${escHtml(email)}</a>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+    setSyncStatus('Dikemaskini ' + new Date().toLocaleTimeString('ms-MY'), true);
+    if (manual) showToast('Data dikemaskini!', 'success');
+  } catch { setSyncStatus('Gagal sambung', false); showToast('Gagal memuatkan data.', 'error'); }
+}
+</script>
+</body>
+</html>

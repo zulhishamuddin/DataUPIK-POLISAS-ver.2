@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Penyelidikan — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+
+    <div class="page-header">
+      <div>
+        <div class="page-title">🔬 Data Penyelidikan</div>
+        <div class="page-subtitle">Senarai rekod penyelidikan &amp; penerbitan POLISAS</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-accent btn-sm" onclick="requireAuth(()=>openForm())">➕ Tambah Data</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportExcel(allData,'DataUPIK-Research')">📥 Export</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <label>Filter:</label>
+      <select class="filter-select" id="f-year"  onchange="applyFilters()"><option value="">📅 Semua Tahun</option></select>
+      <select class="filter-select" id="f-dept"  onchange="applyFilters()"><option value="">🏢 Semua Jabatan</option></select>
+      <select class="filter-select" id="f-level" onchange="applyFilters()"><option value="">🏆 Semua Level</option></select>
+      <select class="filter-select" id="f-type"  onchange="applyFilters()"><option value="">📄 Semua Jenis Penerbitan</option></select>
+      <select class="filter-select" id="f-sdg"   onchange="applyFilters()"><option value="">🌍 Semua Sustainability Development Goals</option></select>
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" id="search" placeholder="Cari nama, tajuk..." oninput="applyFilters()">
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <div class="table-card-title">Senarai Data Research</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>UID</th>
+              <th>Ketua Penyelidik</th>
+              <th>Tajuk</th>
+              <th>Jenis</th>
+              <th>Level</th>
+              <th>Achievement</th>
+              <th>Jabatan</th>
+              <th>Tahun</th>
+              <th>SDG</th>
+              <th>Dokumen</th>
+              <th class="admin-only" style="display:none">Tindakan</th>
+            </tr>
+          </thead>
+          <tbody id="data-tbody">
+            <tr><td colspan="11" class="loading-cell"><div class="spinner"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <div class="pagination-info" id="data-info"></div>
+        <div id="data-pagination"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Data Form Modal -->
+<div class="modal-overlay" id="form-modal-overlay" onclick="if(event.target===this)closeForm()">
+  <div class="modal-box modal-box-lg">
+    <button class="modal-close" onclick="closeForm()">✕</button>
+    <div class="modal-title" id="form-modal-title">➕ Tambah Data Penyelidikan</div>
+    <div class="modal-subtitle">Sila isi maklumat dengan lengkap</div>
+    <div class="alert alert-danger" id="form-alert"></div>
+
+    <div class="form-section-title">👤 Maklumat Penyelidik</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Researcher Leader <span class="req">*</span></label>
+        <input type="text" class="form-control" id="f-researcher-leader" placeholder="Nama ketua penyelidik">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Authors 1</label>
+        <input type="text" class="form-control" id="f-authors-1" placeholder="Nama pengarang 1">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Authors 2</label>
+        <input type="text" class="form-control" id="f-authors-2" placeholder="Nama pengarang 2">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Authors 3</label>
+        <input type="text" class="form-control" id="f-authors-3" placeholder="Nama pengarang 3">
+      </div>
+    </div>
+    <div class="form-row form-row-1">
+      <div class="form-group">
+        <label class="form-label">Authors 4</label>
+        <input type="text" class="form-control" id="f-authors-4" placeholder="Nama pengarang 4">
+      </div>
+    </div>
+
+    <div class="form-section-title">📄 Maklumat Penerbitan</div>
+    <div class="form-row form-row-1">
+      <div class="form-group">
+        <label class="form-label">Tajuk (Research &amp; Innovation) <span class="req">*</span></label>
+        <input type="text" class="form-control" id="f-title" placeholder="Tajuk penyelidikan">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Type of Publication</label>
+        <select class="form-control" id="f-type-pub">
+          <option value="">-- Pilih Jenis --</option>
+          <option>Journal</option><option>Proceeding</option><option>Book Chapter</option>
+          <option>Conference Paper</option><option>Patent</option><option>Lain-lain</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Publication</label>
+        <input type="text" class="form-control" id="f-publication" placeholder="Nama jurnal/prosiding">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">ISSN/ISBN/eISBN/eISSN</label>
+        <input type="text" class="form-control" id="f-issn" placeholder="ISSN/ISBN">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Grant Name</label>
+        <input type="text" class="form-control" id="f-grant-name" placeholder="Nama geran">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Level</label>
+        <select class="form-control" id="f-level-pub">
+          <option value="">-- Pilih Level --</option>
+          <option>International</option><option>National</option><option>Institution</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Achievement</label>
+        <input type="text" class="form-control" id="f-achievement" placeholder="Contoh: Gold, Best Paper">
+      </div>
+    </div>
+
+    <div class="form-section-title">📅 Maklumat Projek</div>
+    <div class="form-row form-row-3">
+      <div class="form-group">
+        <label class="form-label">Completion</label>
+        <input type="text" class="form-control" id="f-completion" placeholder="Contoh: Completed">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Date of Completion</label>
+        <input type="date" class="form-control" id="f-date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Duration (months)</label>
+        <input type="number" class="form-control" id="f-duration" placeholder="Bulan" min="1">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Department <span class="req">*</span></label>
+        <select class="form-control" id="f-dept-form">
+          <option value="">-- Pilih Jabatan --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Year <span class="req">*</span></label>
+        <input type="number" class="form-control" id="f-year-form" placeholder="Contoh: 2024" min="2000" max="2099">
+      </div>
+    </div>
+
+    <div class="form-section-title">📁 Link Dokumen (Google Drive)</div>
+    <div class="form-row form-row-1">
+      <div class="form-group">
+        <label class="form-label">File Cover / eProceeding / Journal (link Google Drive)</label>
+        <input type="url" class="form-control" id="f-file-cover" placeholder="https://drive.google.com/...">
+        <div class="form-hint">Upload fail ke <a href="https://drive.google.com/drive/folders/1qVR_U5nrpGLkynk9IuhpXGgYiSNI1dPp" target="_blank" style="color:var(--accent)">Folder Research</a> dahulu, kemudian tampal link di sini.</div>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">File Isi Kandungan (link)</label>
+        <input type="url" class="form-control" id="f-file-isi" placeholder="https://drive.google.com/...">
+      </div>
+      <div class="form-group">
+        <label class="form-label">File Full Paper (link)</label>
+        <input type="url" class="form-control" id="f-file-paper" placeholder="https://drive.google.com/...">
+      </div>
+    </div>
+
+    <div class="form-section-title">🌍 SDG &amp; Catatan</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Sustainability Development Goals</label>
+        <input type="text" class="form-control" id="f-sdg-form" placeholder="Contoh: SDG 4, SDG 9">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Remarks</label>
+        <textarea class="form-control" id="f-remarks" placeholder="Catatan tambahan"></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeForm()">Batal</button>
+      <button class="btn btn-primary" id="form-submit-btn" onclick="submitForm()">💾 Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/components.js"></script>
+<script>
+let allData = [];
+let paginator;
+let editUid = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+  initPage('penyelidikan');
+  // Populate jabatan dropdown in form
+  JABATAN_LIST.forEach(j => {
+    const opt = document.createElement('option');
+    opt.value = j.kod; opt.textContent = `${j.kod} — ${j.nama}`;
+    document.getElementById('f-dept-form').appendChild(opt);
+  });
+  loadData();
+  setInterval(() => loadData(), REFRESH_INTERVAL);
+});
+
+async function loadData(manual = false) {
+  setSyncStatus('Memuat...', true);
+  try {
+    allData = await fetchSheet('research');
+    populateFilter('f-year',  allData.map(r => r['Year']),            '📅 Semua Tahun');
+    populateFilter('f-dept',  allData.map(r => r['Department']),      '🏢 Semua Jabatan');
+    populateFilter('f-level', allData.map(r => r['Level']),           '🏆 Semua Level');
+    populateFilter('f-type',  allData.map(r => r['Type of Publication']), '📄 Semua Jenis');
+    const sdgs = allData.flatMap(r => (r['Sustainability Development Goals'] || '').split(/[,;]/).map(s=>s.trim())).filter(Boolean);
+    populateFilter('f-sdg', sdgs, '🌍 Semua Sustainability Development Goals');
+    applyFilters();
+    setSyncStatus('Dikemaskini ' + new Date().toLocaleTimeString('ms-MY'), true);
+    if (manual) showToast('Data dikemaskini!', 'success');
+  } catch {
+    setSyncStatus('Gagal sambung', false);
+    showToast('Gagal memuatkan data.', 'error');
+  }
+}
+
+function applyFilters() {
+  const yr   = document.getElementById('f-year')?.value  || '';
+  const dept = document.getElementById('f-dept')?.value  || '';
+  const lvl  = document.getElementById('f-level')?.value || '';
+  const type = document.getElementById('f-type')?.value  || '';
+  const sdg  = document.getElementById('f-sdg')?.value   || '';
+  const q    = (document.getElementById('search')?.value || '').toLowerCase();
+
+  const filtered = allData.filter(r => {
+    if (yr   && r['Year'] !== yr)       return false;
+    if (dept && r['Department'] !== dept) return false;
+    if (lvl  && r['Level'] !== lvl)     return false;
+    if (type && r['Type of Publication'] !== type) return false;
+    if (sdg  && !(r['Sustainability Development Goals'] || '').includes(sdg)) return false;
+    if (q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (!paginator) {
+    paginator = new Paginator({ data: filtered, pageSize: 15, tbodyId: 'data-tbody', infoId: 'data-info', paginationId: 'data-pagination', renderFn: renderRows });
+  } else {
+    paginator.setData(filtered);
+    paginator.filtered = filtered;
+    paginator.page = 1;
+    paginator.render();
+  }
+}
+
+function renderRows(rows) {
+  const admin = isAdmin();
+  return rows.map(r => `
+    <tr>
+      <td style="font-family:monospace;font-size:0.72rem">${fmtVal(r['UID'])}</td>
+      <td>${fmtVal(r['Researcher Leader'])}</td>
+      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r['Title (Research & Innovation)'] || '')}">
+        ${fmtVal(r['Title (Research & Innovation)'])}</td>
+      <td>${fmtVal(r['Type of Publication'])}</td>
+      <td>${levelBadge(r['Level'])}</td>
+      <td>${achievementBadge(r['Achievement'])}</td>
+      <td>${fmtVal(r['Department'])}</td>
+      <td>${fmtVal(r['Year'])}</td>
+      <td>${sdgTags(r['Sustainability Development Goals'])}</td>
+      <td style="white-space:nowrap">
+        ${docBtn('File Cover', r['File cover eproceeding/journal bersama nombor penerbitan'], '📄')}
+        ${docBtn('Isi Kandungan', r['File Isi kandungan'], '📋')}
+        ${docBtn('Full Paper', r['File full paper'], '📑')}
+      </td>
+      ${admin ? `<td style="white-space:nowrap">
+        <button class="btn btn-icon" title="Edit" onclick="editRow('${escHtml(r['UID'])}')">✏️</button>
+        <button class="btn btn-icon" title="Padam" onclick="deleteRow('${escHtml(r['UID'])}')">🗑️</button>
+      </td>` : '<td class="admin-only" style="display:none"></td>'}
+    </tr>`).join('');
+}
+
+// ── Form ──────────────────────────────────────────────────────
+function openForm(uid = null) {
+  editUid = uid;
+  document.getElementById('form-modal-title').textContent = uid ? '✏️ Edit Data Penyelidikan' : '➕ Tambah Data Penyelidikan';
+  clearForm();
+  document.getElementById('form-modal-overlay').classList.add('open');
+}
+function closeForm() {
+  document.getElementById('form-modal-overlay').classList.remove('open');
+  editUid = null;
+}
+function clearForm() {
+  ['researcher-leader','authors-1','authors-2','authors-3','authors-4','title','publication','issn',
+   'grant-name','achievement','completion','duration','year-form','file-cover','file-isi','file-paper',
+   'sdg-form','remarks'].forEach(id => {
+    const el = document.getElementById('f-'+id);
+    if (el) el.value = '';
+  });
+  ['type-pub','level-pub','dept-form'].forEach(id => {
+    const el = document.getElementById('f-'+id);
+    if (el) el.value = '';
+  });
+  document.getElementById('f-date').value = '';
+  document.getElementById('form-alert').classList.remove('show');
+}
+
+async function editRow(uid) {
+  requireAdmin(async () => {
+    openForm(uid);
+    document.getElementById('form-submit-btn').textContent = '⏳ Memuatkan...';
+    document.getElementById('form-submit-btn').disabled = true;
+    try {
+      const res = await callAppsScript({ action: 'getRow', sheet: 'Data Research', uid });
+      if (res.result === 'success') {
+        const d = res.data;
+        const setVal = (id, key) => { const el = document.getElementById(id); if (el) el.value = d[key] === NULL_VAL ? '' : (d[key] || ''); };
+        setVal('f-researcher-leader', 'Researcher Leader');
+        setVal('f-authors-1', 'Authors 1'); setVal('f-authors-2', 'Authors 2');
+        setVal('f-authors-3', 'Authors 3'); setVal('f-authors-4', 'Authors 4');
+        setVal('f-title', 'Title (Research & Innovation)');
+        setVal('f-type-pub', 'Type of Publication');
+        setVal('f-publication', 'Publication'); setVal('f-issn', 'ISSN/ISBN/eISBN/eISSN');
+        setVal('f-grant-name', 'Grant Name'); setVal('f-level-pub', 'Level');
+        setVal('f-achievement', 'Achievement'); setVal('f-completion', 'Completion');
+        setVal('f-date', 'Date of Completion'); setVal('f-duration', 'Duration (months)');
+        setVal('f-dept-form', 'Department'); setVal('f-year-form', 'Year');
+        setVal('f-file-cover', 'File cover eproceeding/journal bersama nombor penerbitan');
+        setVal('f-file-isi', 'File Isi kandungan'); setVal('f-file-paper', 'File full paper');
+        setVal('f-sdg-form', 'Sustainability Development Goals'); setVal('f-remarks', 'Remarks');
+      } else showToast('Gagal muatkan data: ' + res.message, 'error');
+    } catch { showToast('Ralat sambungan.', 'error'); }
+    document.getElementById('form-submit-btn').textContent = '💾 Simpan';
+    document.getElementById('form-submit-btn').disabled = false;
+  });
+}
+
+async function deleteRow(uid) {
+  requireAdmin(() => {
+    showConfirm('🗑️ Padam Rekod', `Padam rekod UID: ${uid}? Tindakan ini tidak boleh diundur.`, 'Padam', async () => {
+      showToast('Memproses...', 'info');
+      try {
+        const res = await callAppsScript({ action: 'delete', sheet: 'Data Research', uid });
+        if (res.result === 'success') { showToast('Rekod berjaya dipadam!', 'success'); setTimeout(() => loadData(), 1500); }
+        else showToast('Gagal: ' + res.message, 'error');
+      } catch { showToast('Ralat sambungan.', 'error'); }
+    });
+  });
+}
+
+async function submitForm() {
+  const leader = document.getElementById('f-researcher-leader').value.trim();
+  const title  = document.getElementById('f-title').value.trim();
+  const dept   = document.getElementById('f-dept-form').value;
+  const year   = document.getElementById('f-year-form').value.trim();
+  if (!leader || !title || !dept || !year) {
+    document.getElementById('form-alert').textContent = 'Sila isi medan bertanda * (Researcher Leader, Tajuk, Jabatan, Tahun).';
+    document.getElementById('form-alert').classList.add('show');
+    return;
+  }
+  const btn = document.getElementById('form-submit-btn');
+  btn.disabled = true; btn.textContent = '⏳ Menyimpan...';
+
+  const data = {
+    'Researcher Leader': leader,
+    'Authors 1': document.getElementById('f-authors-1').value.trim() || NULL_VAL,
+    'Authors 2': document.getElementById('f-authors-2').value.trim() || NULL_VAL,
+    'Authors 3': document.getElementById('f-authors-3').value.trim() || NULL_VAL,
+    'Authors 4': document.getElementById('f-authors-4').value.trim() || NULL_VAL,
+    'Title (Research & Innovation)': title,
+    'Type of Publication': document.getElementById('f-type-pub').value || NULL_VAL,
+    'Publication': document.getElementById('f-publication').value.trim() || NULL_VAL,
+    'ISSN/ISBN/eISBN/eISSN': document.getElementById('f-issn').value.trim() || NULL_VAL,
+    'Grant Name': document.getElementById('f-grant-name').value.trim() || NULL_VAL,
+    'Level': document.getElementById('f-level-pub').value || NULL_VAL,
+    'Completion': document.getElementById('f-completion').value.trim() || NULL_VAL,
+    'Date of Completion': document.getElementById('f-date').value || NULL_VAL,
+    'Duration (months)': document.getElementById('f-duration').value || NULL_VAL,
+    'Achievement': document.getElementById('f-achievement').value.trim() || NULL_VAL,
+    'Department': dept,
+    'Year': year,
+    'File cover eproceeding/journal bersama nombor penerbitan': document.getElementById('f-file-cover').value.trim() || NULL_VAL,
+    'File Isi kandungan': document.getElementById('f-file-isi').value.trim() || NULL_VAL,
+    'File full paper': document.getElementById('f-file-paper').value.trim() || NULL_VAL,
+    'Sustainability Development Goals': document.getElementById('f-sdg-form').value.trim() || NULL_VAL,
+    'Remarks': document.getElementById('f-remarks').value.trim() || NULL_VAL,
+  };
+
+  try {
+    const payload = editUid
+      ? { action: 'edit',   sheet: 'Data Research', uid: editUid, data }
+      : { action: 'append', sheet: 'Data Research', data };
+    const res = await callAppsScript(payload);
+    if (res.result === 'success') {
+      showToast(editUid ? 'Rekod berjaya dikemaskini!' : 'Data berjaya disimpan! UID: ' + res.uid, 'success');
+      closeForm();
+      setTimeout(() => loadData(), 2000);
+    } else {
+      document.getElementById('form-alert').textContent = 'Gagal simpan: ' + (res.message || 'Cuba semula.');
+      document.getElementById('form-alert').classList.add('show');
+    }
+  } catch {
+    document.getElementById('form-alert').textContent = 'Ralat sambungan. Semak internet dan cuba lagi.';
+    document.getElementById('form-alert').classList.add('show');
+  }
+  btn.disabled = false; btn.textContent = '💾 Simpan';
+}
+</script>
+</body>
+</html>

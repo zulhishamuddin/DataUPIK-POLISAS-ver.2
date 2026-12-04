@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laman Website — DataUPIK POLISAS</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+.website-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.website-card {
+  background: var(--white); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px; transition: box-shadow 0.2s, transform 0.15s;
+  border-left: 4px solid var(--primary-mid);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.website-card:hover { box-shadow: 0 4px 20px rgba(30,58,95,0.12); transform: translateY(-2px); }
+.website-card-num  { font-size: 0.7rem; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+.website-card-name { font-size: 1rem; font-weight: 700; color: var(--primary); }
+.website-card-desc { font-size: 0.8rem; color: var(--muted); flex: 1; }
+.website-card-link {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; background: var(--primary); color: var(--white);
+  border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+  transition: background 0.15s; align-self: flex-start; margin-top: 4px;
+}
+.website-card-link:hover { background: var(--primary-mid); }
+</style>
+</head>
+<body>
+<div class="app-wrapper">
+  <header class="app-header" id="app-header"></header>
+  <aside class="app-sidebar" id="app-sidebar"></aside>
+  <main class="main-content">
+    <div class="page-header">
+      <div>
+        <div class="page-title">🌐 Laman Website Rujukan</div>
+        <div class="page-subtitle">Pautan laman web berkaitan penyelidikan, inovasi &amp; komersial</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
+      </div>
+    </div>
+    <div id="website-container">
+      <div class="stat-card" style="text-align:center;padding:32px"><div class="spinner"></div></div>
+    </div>
+  </main>
+</div>
+<script src="js/config.js"></script><script src="js/utils.js"></script>
+<script src="js/auth.js"></script><script src="js/components.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => { initPage('website'); loadData(); });
+
+async function loadData(manual = false) {
+  setSyncStatus('Memuat...', true);
+  try {
+    const rows = await fetchSheet('website');
+    const container = document.getElementById('website-container');
+    if (!rows.length) { container.innerHTML = '<p class="empty-cell">Tiada data laman website.</p>'; return; }
+
+    const keys = Object.keys(rows[0]);
+    // Try to find name, description, and URL columns heuristically
+    const nameKey = keys.find(k => k.toLowerCase().includes('nama') || k.toLowerCase().includes('name') || k.toLowerCase().includes('tajuk') || k === keys[0]) || keys[0];
+    const urlKey  = keys.find(k => k.toLowerCase().includes('link') || k.toLowerCase().includes('url') || k.toLowerCase().includes('pautan'));
+    const descKey = keys.find(k => k !== nameKey && k !== urlKey);
+
+    container.innerHTML = `<div class="website-grid">${rows.map((r, i) => {
+      const name = r[nameKey] || NULL_VAL;
+      const url  = urlKey ? r[urlKey] : null;
+      const desc = descKey ? r[descKey] : null;
+      return `<div class="website-card">
+        <div class="website-card-num">Laman #${i + 1}</div>
+        <div class="website-card-name">${escHtml(name === NULL_VAL ? 'Laman ' + (i+1) : name)}</div>
+        ${desc && desc !== NULL_VAL ? `<div class="website-card-desc">${escHtml(desc)}</div>` : ''}
+        ${url && url !== NULL_VAL
+          ? `<a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer" class="website-card-link">🔗 Lawati Laman</a>`
+          : '<span style="font-size:0.75rem;color:var(--muted)">Tiada pautan</span>'}
+      </div>`;
+    }).join('')}</div>`;
+    setSyncStatus('Dikemaskini ' + new Date().toLocaleTimeString('ms-MY'), true);
+    if (manual) showToast('Data dikemaskini!', 'success');
+  } catch { setSyncStatus('Gagal sambung', false); showToast('Gagal memuatkan data.', 'error'); }
+}
+</script>
+</body>
+</html>
