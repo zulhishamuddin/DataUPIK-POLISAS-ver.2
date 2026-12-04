@@ -46,8 +46,8 @@ function parseCsvLine(line) {
 async function fetchSheet(sheetKey) {
   const url = SHEET_URLS[sheetKey];
   if (!url) throw new Error('Sheet key tidak wujud: ' + sheetKey);
-  const res = await fetch(url + '&cachebust=' + Date.now());
-  if (!res.ok) throw new Error('Gagal fetch: ' + sheetKey);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Gagal fetch: ' + sheetKey + ' (HTTP ' + res.status + ')');
   const text = await res.text();
   return parseCSV(text);
 }
