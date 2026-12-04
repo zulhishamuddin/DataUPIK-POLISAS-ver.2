@@ -1,0 +1,223 @@
+// ============================================================
+//  DataUPIK POLISAS — Utiliti Umum (utils.js)
+// ============================================================
+
+// ── Parse CSV text kepada array of objects ───────────────────
+// Sel kosong digantikan dengan NULL_VAL ('null')
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+
+  const headers = parseCsvLine(lines[0]);
+
+  return lines.slice(1).map(line => {
+    const vals = parseCsvLine(line);
+    const obj  = {};
+    headers.forEach((h, i) => {
+      const v = (vals[i] !== undefined) ? vals[i].trim() : '';
+      obj[h.trim()] = (v === '' || v === '""') ? NULL_VAL : v;
+    });
+    return obj;
+  }).filter(row => Object.values(row).some(v => v !== NULL_VAL));
+}
+
+// ── Parse satu baris CSV (handle quoted values) ───────────────
+function parseCsvLine(line) {
+  const result = [];
+  let current  = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+      else { inQuotes = !inQuotes; }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+// ── Fetch satu sheet dan parse sebagai CSV ────────────────────
+async function fetchSheet(sheetKey) {
+  const url = SHEET_URLS[sheetKey];
+  if (!url) throw new Error('Sheet key tidak wujud: ' + sheetKey);
+  const res = await fetch(url + '&cachebust=' + Date.now());
+  if (!res.ok) throw new Error('Gagal fetch: ' + sheetKey);
+  const text = await res.text();
+  return parseCSV(text);
+}
+
+// ── Format nilai — pastikan null ditunjukkan elok ─────────────
+function fmtVal(v) {
+  if (v === undefined || v === null || v === '' || v === NULL_VAL) return '<span class="td-muted">—</span>';
+  return escHtml(String(v));
+}
+
+// ── Escape HTML ───────────────────────────────────────────────
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ── Format RM ─────────────────────────────────────────────────
+function fmtRm(v) {
+  if (!v || v === NULL_VAL || v === '0') return '<span class="td-muted">—</span>';
+  const n = parseFloat(String(v).replace(/[^0-9.]/g, ''));
+  if (isNaN(n)) return escHtml(v);
+  return 'RM ' + n.toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ── Format Tarikh ─────────────────────────────────────────────
+function fmtDate(d) {
+  if (!d || d === NULL_VAL) return '<span class="td-muted">—</span>';
+  return escHtml(String(d).split('T')[0]);
+}
+
+// ── Badge Level ───────────────────────────────────────────────
+function levelBadge(v) {
+  if (!v || v === NULL_VAL) return '<span class="td-muted">—</span>';
+  const map = { 'International': 'badge-intl', 'National': 'badge-natl', 'Institution': 'badge-inst' };
+  const cls = map[v] || 'badge-inst';
+  return `<span class="badge ${cls}">${escHtml(v)}</span>`;
+}
+
+// ── Badge Achievement ─────────────────────────────────────────
+function achievementBadge(v) {
+  if (!v || v === NULL_VAL) return '<span class="td-muted">—</span>';
+  const lv = v.toLowerCase();
+  let cls = 'badge-inst';
+  if (lv.includes('gold'))    cls = 'badge-gold';
+  if (lv.includes('silver'))  cls = 'badge-silver';
+  if (lv.includes('bronze'))  cls = 'badge-bronze';
+  return `<span class="badge ${cls}">${escHtml(v)}</span>`;
+}
+
+// ── Badge Yes/No ──────────────────────────────────────────────
+function yesnoBadge(v) {
+  if (!v || v === NULL_VAL) return '<span class="td-muted">—</span>';
+  const t = String(v).toLowerCase();
+  if (t === 'yes' || t === 'ya' || t === 'true' || t === '1')
+    return '<span class="badge badge-yes">Ya</span>';
+  if (t === 'no' || t === 'tidak' || t === 'false' || t === '0')
+    return '<span class="badge badge-no">Tidak</span>';
+  return escHtml(v);
+}
+
+// ── SDG Tags ──────────────────────────────────────────────────
+function sdgTags(v) {
+  if (!v || v === NULL_VAL) return '<span class="td-muted">—</span>';
+  return v.split(/[,;]/).map(s => s.trim()).filter(Boolean)
+    .map(s => `<span class="sdg-tag">${escHtml(s)}</span>`).join(' ');
+}
+
+// ── Doc link butang ───────────────────────────────────────────
+function docBtn(label, url, icon = '📄') {
+  if (!url || url === NULL_VAL) return '';
+  return `<button class="btn btn-xs btn-secondary" title="${escHtml(label)}"
+    onclick="requireAuth(()=>window.open('${escHtml(url)}','_blank'))">${icon}</button>`;
+}
+
+// ── Toast notification ────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  container.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ── Paginator class ───────────────────────────────────────────
+class Paginator {
+  constructor({ data = [], pageSize = 15, renderFn, tbodyId, infoId, paginationId }) {
+    this.all         = data;
+    this.filtered    = data;
+    this.pageSize    = pageSize;
+    this.page        = 1;
+    this.renderFn    = renderFn;
+    this.tbodyId     = tbodyId;
+    this.infoId      = infoId;
+    this.paginationId= paginationId;
+    // Register globally for pagination button callbacks
+    window['__pag_' + tbodyId] = this;
+  }
+  setData(data) { this.all = data; this.filtered = data; this.page = 1; this.render(); }
+  filter(fn)    { this.filtered = this.all.filter(fn); this.page = 1; this.render(); }
+  render() {
+    const total  = this.filtered.length;
+    const pages  = Math.max(1, Math.ceil(total / this.pageSize));
+    if (this.page > pages) this.page = pages;
+    const start  = (this.page - 1) * this.pageSize;
+    const slice  = this.filtered.slice(start, start + this.pageSize);
+
+    const tbody  = document.getElementById(this.tbodyId);
+    if (tbody) tbody.innerHTML = total === 0
+      ? '<tr><td colspan="99" class="empty-cell">Tiada rekod ditemui.</td></tr>'
+      : this.renderFn(slice);
+
+    const info = document.getElementById(this.infoId);
+    if (info) info.textContent = total === 0 ? 'Tiada rekod'
+      : `Menunjukkan ${start + 1}–${Math.min(start + this.pageSize, total)} daripada ${total} rekod`;
+
+    const pg = document.getElementById(this.paginationId);
+    if (!pg) return;
+    let html = `<div class="pagination-btns">`;
+    html += `<button class="page-btn" onclick="window['__pag_${this.tbodyId}'].prev()" ${this.page===1?'disabled':''}>‹</button>`;
+    const maxBtns = 5, s = Math.max(1, this.page - 2);
+    const e = Math.min(pages, s + maxBtns - 1);
+    for (let i = s; i <= e; i++)
+      html += `<button class="page-btn ${i===this.page?'active':''}" onclick="window['__pag_${this.tbodyId}'].goTo(${i})">${i}</button>`;
+    html += `<button class="page-btn" onclick="window['__pag_${this.tbodyId}'].next()" ${this.page>=pages?'disabled':''}>›</button>`;
+    html += `</div>`;
+    pg.innerHTML = html;
+  }
+  prev()    { if (this.page > 1) { this.page--; this.render(); } }
+  next()    { const p = Math.ceil(this.filtered.length / this.pageSize) || 1; if (this.page < p) { this.page++; this.render(); } }
+  goTo(n)   { this.page = n; this.render(); }
+}
+
+// ── Export ke Excel (SheetJS) ─────────────────────────────────
+function exportExcel(data, filename) {
+  if (!window.XLSX) { showToast('SheetJS belum dimuatkan.', 'error'); return; }
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data');
+  XLSX.writeFile(wb, filename + '.xlsx');
+  showToast('Excel berjaya diexport!', 'success');
+}
+
+// ── Populate select filter dari data ─────────────────────────
+function populateFilter(selectId, values, defaultLabel) {
+  const el = document.getElementById(selectId);
+  if (!el) return;
+  const unique = [...new Set(values.filter(v => v && v !== NULL_VAL))].sort();
+  el.innerHTML = `<option value="">${defaultLabel}</option>` +
+    unique.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
+}
+
+// ── Hantar data ke Apps Script ────────────────────────────────
+async function callAppsScript(payload) {
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  // Apps Script returns JSON via redirect — handle text
+  const text = await res.text();
+  try { return JSON.parse(text); }
+  catch { return { result: 'error', message: 'Response tidak sah dari server.' }; }
+}
