@@ -17,7 +17,7 @@
         <div class="page-subtitle">Senarai rekod aset tak ketara POLISAS</div>
       </div>
       <div class="page-actions">
-        <button class="btn btn-accent btn-sm" onclick="requireAuth(()=>openForm())">➕ Tambah Data</button>
+        <button class="btn btn-accent btn-sm" onclick="openForm()">➕ Tambah Data</button>
         <button class="btn btn-secondary btn-sm" onclick="exportExcel(allData,'DataUPIK-Aset')">📥 Export</button>
         <button class="btn btn-secondary btn-sm" onclick="loadData(true)">🔄 Refresh</button>
       </div>
@@ -25,6 +25,7 @@
     <div class="filter-bar">
       <label>Filter:</label>
       <select class="filter-select" id="f-year"   onchange="applyFilters()"><option value="">📅 Semua Tahun</option></select>
+      <select class="filter-select" id="f-dept"   onchange="applyFilters()"><option value="">🏢 Semua Jabatan</option></select>
       <select class="filter-select" id="f-cara"   onchange="applyFilters()"><option value="">🏷️ Semua Cara Diperolehi</option></select>
       <select class="filter-select" id="f-status" onchange="applyFilters()"><option value="">🔖 Semua Status</option></select>
       <div class="search-input-wrap">
@@ -39,10 +40,10 @@
           <thead><tr>
             <th>UID</th><th>Pembekal/Perekacipta</th><th>Tajuk</th>
             <th>Cara Diperolehi</th><th>Tarikh Terima</th><th>Harga Asal (RM)</th>
-            <th>Tahun</th><th>Lokasi</th><th>Nilai Semasa (RM)</th><th>Status</th>
+            <th>Tahun</th><th>Jabatan</th><th>Lokasi</th><th>Nilai Semasa (RM)</th><th>Status</th>
             <th class="admin-only" style="display:none">Tindakan</th>
           </tr></thead>
-          <tbody id="data-tbody"><tr><td colspan="11" class="loading-cell"><div class="spinner"></div></td></tr></tbody>
+          <tbody id="data-tbody"><tr><td colspan="12" class="loading-cell"><div class="spinner"></div></td></tr></tbody>
         </table>
       </div>
       <div class="pagination">
@@ -86,6 +87,12 @@
         <input type="text" class="form-control" id="f-lokasi" placeholder="Contoh: Makmal A2"></div>
     </div>
     <div class="form-row">
+      <div class="form-group"><label class="form-label">Jabatan</label>
+        <select class="form-control" id="f-dept-form">
+          <option value="">-- Pilih Jabatan --</option>
+        </select></div>
+    </div>
+    <div class="form-row">
       <div class="form-group"><label class="form-label">Anggaran Nilai Semasa (RM)</label>
         <input type="number" class="form-control" id="f-nilai" placeholder="0.00" min="0" step="0.01"></div>
       <div class="form-group"><label class="form-label">Status Aset</label>
@@ -126,6 +133,7 @@ async function loadData(manual=false){
   try{
     allData=await fetchSheet('aset');
     populateFilter('f-year',  allData.map(r=>r['Tahun']),'📅 Semua Tahun');
+    populateFilter('f-dept',  allData.map(r=>r['Department']),'🏢 Semua Jabatan');
     populateFilter('f-cara',  allData.map(r=>r['Cara Aset Diperolehi']),'🏷️ Semua Cara Diperolehi');
     populateFilter('f-status',allData.map(r=>r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']),'🔖 Semua Status');
     applyFilters();
@@ -136,11 +144,13 @@ async function loadData(manual=false){
 
 function applyFilters(){
   const yr=document.getElementById('f-year')?.value||'';
+  const dept=document.getElementById('f-dept')?.value||'';
   const cara=document.getElementById('f-cara')?.value||'';
   const status=document.getElementById('f-status')?.value||'';
   const q=(document.getElementById('search')?.value||'').toLowerCase();
   const filtered=allData.filter(r=>{
     if(yr && r['Tahun']!==yr) return false;
+    if(dept && r['Department']!==dept) return false;
     if(cara && r['Cara Aset Diperolehi']!==cara) return false;
     if(status && r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']!==status) return false;
     if(q && !JSON.stringify(r).toLowerCase().includes(q)) return false;
@@ -160,6 +170,7 @@ function renderRows(rows){
     <td>${fmtDate(r['Tarikh Terima'])}</td>
     <td>${fmtRm(r['Harga Perolehan Asal (RM)'])}</td>
     <td>${fmtVal(r['Tahun'])}</td>
+    <td>${fmtVal(r['Department'])}</td>
     <td>${fmtVal(r['Lokasi'])}</td>
     <td>${fmtRm(r['Anggaran Nilai Semasa (RM)'])}</td>
     <td><span class="badge badge-inst" style="font-size:0.68rem">${escHtml(r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']||'—')}</span></td>
@@ -167,7 +178,19 @@ function renderRows(rows){
   </tr>`).join('');
 }
 
-function openForm(uid=null){ editUid=uid; document.getElementById('form-modal-title').textContent=uid?'✏️ Edit Data Aset':'➕ Tambah Data Aset Tak Ketara'; document.querySelectorAll('.form-control').forEach(el=>el.value=''); document.getElementById('form-alert').classList.remove('show'); document.getElementById('form-modal-overlay').classList.add('open'); }
+function openForm(uid=null){
+  editUid=uid;
+  document.getElementById('form-modal-title').textContent=uid?'✏️ Edit Data Aset':'➕ Tambah Data Aset Tak Ketara';
+  document.querySelectorAll('.form-control').forEach(el=>el.value='');
+  document.getElementById('form-alert').classList.remove('show');
+  // Populate jabatan dropdown
+  const deptSel=document.getElementById('f-dept-form');
+  if(deptSel){
+    deptSel.innerHTML='<option value="">-- Pilih Jabatan --</option>';
+    JABATAN_LIST.forEach(j=>{const o=document.createElement('option');o.value=j;o.textContent=j;deptSel.appendChild(o);});
+  }
+  document.getElementById('form-modal-overlay').classList.add('open');
+}
 function closeForm(){ document.getElementById('form-modal-overlay').classList.remove('open'); editUid=null; }
 
 async function editRow(uid){
@@ -179,7 +202,7 @@ async function editRow(uid){
         const d=res.data,sv=(id,key)=>{const el=document.getElementById(id);if(el)el.value=d[key]===NULL_VAL?'':(d[key]||'');};
         sv('f-pembekal','Nama Pembekal/Perekacipta');sv('f-siri','No. Siri Pendaftaran (Sila Kosongkan)');sv('f-tajuk','Tajuk');
         sv('f-cara-form','Cara Aset Diperolehi');sv('f-tarikh','Tarikh Terima');sv('f-harga','Harga Perolehan Asal (RM)');
-        sv('f-tahun','Tahun');sv('f-lokasi','Lokasi');sv('f-nilai','Anggaran Nilai Semasa (RM)');
+        sv('f-tahun','Tahun');sv('f-dept-form','Department');sv('f-lokasi','Lokasi');sv('f-nilai','Anggaran Nilai Semasa (RM)');
         sv('f-status-form','Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)');
       } else showToast('Gagal: '+res.message,'error');
     }catch{ showToast('Ralat sambungan.','error'); }
@@ -197,7 +220,7 @@ async function submitForm(){
   const v=id=>document.getElementById(id)?.value.trim()||NULL_VAL;
   const data={'Nama Pembekal/Perekacipta':pembekal,'No. Siri Pendaftaran (Sila Kosongkan)':v('f-siri'),'Tajuk':tajuk,
     'Cara Aset Diperolehi':v('f-cara-form'),'Tarikh Terima':v('f-tarikh'),'Harga Perolehan Asal (RM)':v('f-harga'),
-    'Tahun':tahun,'Lokasi':v('f-lokasi'),'Anggaran Nilai Semasa (RM)':v('f-nilai'),
+    'Tahun':tahun,'Department':v('f-dept-form'),'Lokasi':v('f-lokasi'),'Anggaran Nilai Semasa (RM)':v('f-nilai'),
     'Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)':v('f-status-form')};
   try{
     const res=await callAppsScript(editUid?{action:'edit',sheet:SHEET_NAME,uid:editUid,data}:{action:'append',sheet:SHEET_NAME,data});

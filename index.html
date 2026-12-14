@@ -66,15 +66,15 @@
         <canvas id="chart-research-dept" height="220"></canvas>
       </div>
       <div class="chart-card">
-        <div class="chart-card-title">💡 Inovasi Mengikut Tahun</div>
-        <canvas id="chart-inov-year" height="220"></canvas>
+        <div class="chart-card-title">💡 Inovasi Mengikut Jabatan</div>
+        <canvas id="chart-inov-dept" height="220"></canvas>
       </div>
       <div class="chart-card">
-        <div class="chart-card-title">🌍 Taburan Sustainability Development Goals</div>
-        <canvas id="chart-sdg" height="220"></canvas>
+        <div class="chart-card-title">⚖️ IP &amp; Komersial Mengikut Jabatan</div>
+        <canvas id="chart-ip-dept" height="220"></canvas>
       </div>
       <div class="chart-card">
-        <div class="chart-card-title">💰 Nilai Geran Mengikut Jabatan (RM)</div>
+        <div class="chart-card-title">💰 Geran Mengikut Jabatan</div>
         <canvas id="chart-grant-dept" height="220"></canvas>
       </div>
     </div>
@@ -196,7 +196,7 @@ function applyFilters() {
   const fA  = DATA.aset.filter(r       => filterFn(r, 'Tahun', null));
 
   renderKPI(fR, fI, fIP, fG, fA);
-  renderCharts(fR, fI, fG);
+  renderCharts(fR, fI, fIP, fG);
   renderRecent(fR, fI, fIP, fG, fA);
 }
 
@@ -237,7 +237,7 @@ function renderKPI(r, i, ip, g, a) {
 }
 
 // ── Render Charts ─────────────────────────────────────────────
-function renderCharts(research, innovation, grant) {
+function renderCharts(research, innovation, ip, grant) {
   // Helper: count by field
   function countBy(arr, field) {
     const map = {};
@@ -248,18 +248,11 @@ function renderCharts(research, innovation, grant) {
     });
     return map;
   }
-  function sumBy(arr, field, valField) {
-    const map = {};
-    arr.forEach(r => {
-      const k = r[field];
-      const v = parseFloat(String(r[valField] || '0').replace(/[^0-9.]/g, '')) || 0;
-      if (!k || k === NULL_VAL) return;
-      map[k] = (map[k] || 0) + v;
-    });
-    return map;
-  }
 
-  const BLUE_PALETTE = ['#1e3a5f','#2a5298','#3b6cc7','#3b82d4','#60a5fa','#93c5fd','#bfdbfe','#dbeafe'];
+  const BLUE_PALETTE   = ['#1e3a5f','#2a5298','#3b6cc7','#3b82d4','#60a5fa','#93c5fd','#bfdbfe','#dbeafe'];
+  const GREEN_PALETTE  = ['#14532d','#166534','#15803d','#16a34a','#22c55e','#4ade80','#86efac','#bbf7d0'];
+  const PURPLE_PALETTE = ['#3b0764','#4c1d95','#5b21b6','#6d28d9','#7c3aed','#8b5cf6','#a78bfa','#c4b5fd'];
+  const AMBER_PALETTE  = ['#78350f','#92400e','#b45309','#d97706','#f59e0b','#fbbf24','#fcd34d','#fde68a'];
 
   function mkChart(id, type, labels, datasets, opts = {}) {
     const ctx = document.getElementById(id);
@@ -270,44 +263,36 @@ function renderCharts(research, innovation, grant) {
       data: { labels, datasets },
       options: {
         responsive: true,
-        plugins: { legend: { position: type === 'doughnut' ? 'right' : 'top', labels: { font: { size: 11 } } } },
-        scales: type !== 'doughnut' ? { y: { beginAtZero: true, ticks: { font: { size: 11 } } }, x: { ticks: { font: { size: 11 } } } } : {},
+        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+        scales: { y: { beginAtZero: true, ticks: { font: { size: 11 } } }, x: { ticks: { font: { size: 11 }, maxRotation: 45 } } },
         ...opts,
       }
     });
   }
 
-  // Chart 1: Research by Department
+  // Chart 1: Research by Department (bar, biru)
   const rdept = countBy(research, 'Department');
   const rdkeys = Object.keys(rdept).sort();
   mkChart('chart-research-dept', 'bar', rdkeys,
     [{ label: 'Penyelidikan', data: rdkeys.map(k => rdept[k]), backgroundColor: BLUE_PALETTE }]);
 
-  // Chart 2: Innovation by Year
-  const iyear = countBy(innovation, 'Year');
-  const iykeys = Object.keys(iyear).sort();
-  mkChart('chart-inov-year', 'line', iykeys,
-    [{ label: 'Inovasi', data: iykeys.map(k => iyear[k]), borderColor: '#16a34a', backgroundColor: 'rgba(22,163,74,0.1)', tension: 0.3, fill: true }]);
+  // Chart 2: Innovation by Department (bar, hijau)
+  const idept = countBy(innovation, 'Department');
+  const idkeys = Object.keys(idept).sort();
+  mkChart('chart-inov-dept', 'bar', idkeys,
+    [{ label: 'Inovasi', data: idkeys.map(k => idept[k]), backgroundColor: GREEN_PALETTE }]);
 
-  // Chart 3: SDG Distribution (combine research + innovation)
-  const sdgMap = {};
-  [...research, ...innovation].forEach(r => {
-    const v = r['Sustainability Development Goals'];
-    if (!v || v === NULL_VAL) return;
-    v.split(/[,;]/).map(s => s.trim()).filter(Boolean).forEach(s => {
-      const key = s.length > 20 ? s.substring(0, 20) + '...' : s;
-      sdgMap[key] = (sdgMap[key] || 0) + 1;
-    });
-  });
-  const sdgKeys = Object.keys(sdgMap).sort();
-  mkChart('chart-sdg', 'doughnut', sdgKeys,
-    [{ data: sdgKeys.map(k => sdgMap[k]), backgroundColor: BLUE_PALETTE }]);
+  // Chart 3: IP & Komersial by Department (bar, ungu)
+  const ipdept = countBy(ip, 'Department');
+  const ipkeys = Object.keys(ipdept).sort();
+  mkChart('chart-ip-dept', 'bar', ipkeys,
+    [{ label: 'IP & Komersial', data: ipkeys.map(k => ipdept[k]), backgroundColor: PURPLE_PALETTE }]);
 
-  // Chart 4: Grant value by Department
-  const gdept = sumBy(grant, 'Department', 'Value');
+  // Chart 4: Grant by Department (bar, emas)
+  const gdept = countBy(grant, 'Department');
   const gdkeys = Object.keys(gdept).sort();
   mkChart('chart-grant-dept', 'bar', gdkeys,
-    [{ label: 'Nilai (RM)', data: gdkeys.map(k => gdept[k]), backgroundColor: '#d97706' }]);
+    [{ label: 'Geran', data: gdkeys.map(k => gdept[k]), backgroundColor: AMBER_PALETTE }]);
 }
 
 // ── Render Recent Activity ────────────────────────────────────

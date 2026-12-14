@@ -212,12 +212,18 @@ function populateFilter(selectId, values, defaultLabel) {
 
 // ── Hantar data ke Apps Script ────────────────────────────────
 async function callAppsScript(payload) {
-  const res = await fetch(APPS_SCRIPT_URL, {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-  // Apps Script returns JSON via redirect — handle text
-  const text = await res.text();
-  try { return JSON.parse(text); }
-  catch { return { result: 'error', message: 'Response tidak sah dari server.' }; }
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload),
+    });
+    const text = await res.text();
+    // Strip Google's JSONP wrapper if present: )]}'\n[...]
+    const clean = text.replace(/^\)\]\}'\n/, '').trim();
+    try { return JSON.parse(clean); }
+    catch { return { result: 'error', message: 'Response tidak sah dari server: ' + clean.slice(0, 100) }; }
+  } catch (err) {
+    return { result: 'error', message: 'Ralat rangkaian: ' + err.message };
+  }
 }
