@@ -132,7 +132,7 @@ async function loadData(manual=false){
   setSyncStatus('Memuat...',true);
   try{
     allData=await fetchSheet('aset');
-    populateFilter('f-year',  allData.map(r=>r['Tahun']),'📅 Semua Tahun');
+    populateFilter('f-year',  allData.map(r=>r['Year']||r['Tahun']),'📅 Semua Tahun');
     populateFilter('f-dept',  allData.map(r=>r['Department']),'🏢 Semua Jabatan');
     populateFilter('f-cara',  allData.map(r=>r['Cara Aset Diperolehi']),'🏷️ Semua Cara Diperolehi');
     populateFilter('f-status',allData.map(r=>r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']),'🔖 Semua Status');
@@ -149,7 +149,7 @@ function applyFilters(){
   const status=document.getElementById('f-status')?.value||'';
   const q=(document.getElementById('search')?.value||'').toLowerCase();
   const filtered=allData.filter(r=>{
-    if(yr && r['Tahun']!==yr) return false;
+    if(yr && String(r['Year']||r['Tahun']||'')!==yr) return false;
     if(dept && r['Department']!==dept) return false;
     if(cara && r['Cara Aset Diperolehi']!==cara) return false;
     if(status && r['Status Aset Jika Berkaitan (Pindahan/ Pelupusan/Hapus Kira)']!==status) return false;
@@ -169,7 +169,7 @@ function renderRows(rows){
     <td>${fmtVal(r['Cara Aset Diperolehi'])}</td>
     <td>${fmtDate(r['Tarikh Terima'])}</td>
     <td>${fmtRm(r['Harga Perolehan Asal (RM)'])}</td>
-    <td>${fmtVal(r['Tahun'])}</td>
+    <td>${fmtVal(r['Year']||r['Tahun'])}</td>
     <td>${fmtVal(r['Department'])}</td>
     <td>${fmtVal(r['Lokasi'])}</td>
     <td>${fmtRm(r['Anggaran Nilai Semasa (RM)'])}</td>
@@ -187,7 +187,7 @@ function openForm(uid=null){
   const deptSel=document.getElementById('f-dept-form');
   if(deptSel){
     deptSel.innerHTML='<option value="">-- Pilih Jabatan --</option>';
-    JABATAN_LIST.forEach(j=>{const o=document.createElement('option');o.value=j;o.textContent=j;deptSel.appendChild(o);});
+    JABATAN_LIST.forEach(j=>{const o=document.createElement('option');o.value=j.kod;o.textContent=j.kod+' — '+j.nama;deptSel.appendChild(o);});
   }
   document.getElementById('form-modal-overlay').classList.add('open');
 }
