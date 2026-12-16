@@ -213,16 +213,35 @@ function populateFilter(selectId, values, defaultLabel) {
 // ── Hantar data ke Apps Script ────────────────────────────────
 async function callAppsScript(payload) {
   try {
+    // Google Apps Script Web App kadang redirect POST → guna no-cors untuk elak CORS block
+    // Strategi: Cuba fetch biasa dahulu, jika gagal cuba URL-encoded fallback
+    const bodyStr = JSON.stringify(payload);
+
+    // Cuba 1: POST dengan Content-Type text/plain (Apps Script baca e.postData.contents)
     const res = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify(payload),
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: bodyStr,
+      redirect: 'follow',
     });
+
     const text = await res.text();
-    // Strip Google's JSONP wrapper if present: )]}'\n[...]
-    const clean = text.replace(/^\)\]\}'\n/, '').trim();
-    try { return JSON.parse(clean); }
-    catch { return { result: 'error', message: 'Response tidak sah dari server: ' + clean.slice(0, 100) }; }
+    // Strip Google's JSONP wrapper jika ada: )]}'\n
+    const clean = text.replace(/^\)\]\}'\n/, '').replace(/^\)\]\}'/, '').trim();
+    try {
+      const parsed = JSON.parse(clean);
+      return parsed;
+    } catch {
+      // Jika response bukan JSON tapi status OK, mungkin redirect page — cuba GET dengan query param
+      if (res.ok || res.redirected) {
+        const getRes = await fetch(APPS_SCRIPT_URL + '?payload=' + encodeURIComponent(bodyStr));
+        const getText = await getRes.text();
+        const getClean = getText.replace(/^\)\]\}'\n/, '').trim();
+        try { return JSON.parse(getClean); }
+        catch { return { result: 'error', message: 'Response tidak sah: ' + clean.slice(0, 150) }; }
+      }
+      return { result: 'error', message: 'Response tidak sah dari server: ' + clean.slice(0, 150) };
+    }
   } catch (err) {
     return { result: 'error', message: 'Ralat rangkaian: ' + err.message };
   }
