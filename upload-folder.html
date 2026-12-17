@@ -78,25 +78,21 @@
 document.addEventListener('DOMContentLoaded', () => {
   initPage('upload');
   checkDownloadAccess();
+  // Semak semula setiap 500ms sehingga status auth stabil (lepas login modal tutup)
+  setInterval(checkDownloadAccess, 500);
 });
 
 function checkDownloadAccess() {
-  const content  = document.getElementById('download-content');
-  const gate     = document.getElementById('auth-gate');
+  const content = document.getElementById('download-content');
+  const gate    = document.getElementById('auth-gate');
+  if (!content || !gate) return;
   if (isAdmin()) {
-    if (content) content.style.display = '';
-    if (gate)    gate.style.display    = 'none';
+    content.style.display = '';
+    gate.style.display    = 'none';
   } else {
-    if (content) content.style.display = 'none';
-    if (gate)    gate.style.display    = '';
+    content.style.display = 'none';
+    gate.style.display    = '';
   }
-}
-
-// Re-semak akses selepas login berjaya (hook ke updateSidebarAuth)
-const _origUpdateSidebarAuth = updateSidebarAuth;
-function updateSidebarAuth() {
-  _origUpdateSidebarAuth();
-  checkDownloadAccess();
 }
 </script>
 </body>
