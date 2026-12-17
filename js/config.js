@@ -18,6 +18,7 @@ const SHEET_URLS = {
   innovation:   SHEET_BASE + '?gid=1075449616&output=csv',
   ip:           SHEET_BASE + '?gid=1892239167&output=csv',
   grant:        SHEET_BASE + '?gid=1520160620&output=csv',
+  faq:          SHEET_BASE + '?gid=1491015990&output=csv',
 };
 
 // ── Google Apps Script Web App URL ──────────────────────────

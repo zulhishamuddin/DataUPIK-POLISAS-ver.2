@@ -3,46 +3,54 @@
 //  Floating chat assistant — keyword matching + data search
 // ============================================================
 
-// ── FAQ Template — KEMASKINI KANDUNGAN DI BAWAH MENGIKUT KEPERLUAN ──
-// Setiap item: { tags: [...kata kunci], jawapan: '...' }
-// tags: jika soalan pengguna mengandungi MANA-MANA kata ini, jawapan ini akan dipapar.
-// ─────────────────────────────────────────────────────────────────────
-const DINBOT_FAQ = [
+// ── FAQ dimuatkan dari Google Sheets (sheet FAQ) ─────────────
+// Kolum dalam sheet: Topik | Tags | Jawapan
+// Tags dipisah dengan koma, contoh: tambah,masukkan,input,baru
+// ─────────────────────────────────────────────────────────────
+let _faqCache = null;   // cache selepas pertama kali dimuatkan
 
-  // ── Maklumat Sistem ───────────────────────────────────────
+async function _loadFaq() {
+  if (_faqCache) return _faqCache;
+  try {
+    const rows = await fetchSheet('faq');
+    _faqCache = rows
+      .filter(r => r['Tags'] && r['Jawapan'])
+      .map(r => ({
+        topik: (r['Topik'] || '').trim(),
+        tags:  r['Tags'].split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
+        jawapan: (r['Jawapan'] || '').trim(),
+      }));
+  } catch {
+    _faqCache = [];
+  }
+  return _faqCache;
+}
+
+// ── Fallback FAQ statik — digunakan jika sheet FAQ kosong/gagal ──
+const _FAQ_FALLBACK = [
   {
-    tags: ['dataupik', 'sistem', 'tentang', 'apa', 'apakah', 'fungsi'],
-    jawapan: 'DataUPIK POLISAS adalah sistem pengurusan data penyelidikan, inovasi dan komersial Unit UPIK (Unit Penyelidikan, Inovasi & Komersial) POLISAS. Sistem ini merekodkan pencapaian pensyarah dalam bidang penyelidikan, inovasi, IP, geran dan aset tak ketara.'
+    tags: ['dataupik', 'sistem', 'tentang', 'apakah', 'fungsi'],
+    jawapan: 'DataUPIK POLISAS adalah sistem pengurusan data penyelidikan, inovasi dan komersial Unit UPIK POLISAS.'
   },
-
-  // ── Arahan: Tambah Data ───────────────────────────────────
   {
-    tags: ['tambah', 'masukkan', 'input', 'baru', 'rekod baru', 'daftar'],
-    jawapan: 'Cara tambah data:\n1. Pergi ke modul berkaitan (Penyelidikan / Inovasi / IP / Geran / Aset).\n2. Klik butang "➕ Tambah Data" di bahagian atas.\n3. Isi borang yang dipaparkan.\n4. Klik "💾 Simpan".\n\n⚠️ Hanya pengguna Admin sahaja boleh menambah data.'
+    tags: ['tambah', 'masukkan', 'input', 'baru', 'daftar'],
+    jawapan: 'Klik butang "➕ Tambah Data" dalam modul berkaitan, isi borang dan klik Simpan.\n⚠️ Hanya Admin boleh menambah data.'
   },
-
-  // ── Arahan: Edit / Kemaskini Data ────────────────────────
   {
-    tags: ['edit', 'ubah', 'kemaskini', 'betulkan', 'pinda', 'update'],
-    jawapan: 'Cara edit data:\n1. Pergi ke modul berkaitan.\n2. Cari rekod yang ingin diedit.\n3. Klik butang ✏️ di sebelah kanan rekod.\n4. Kemaskini maklumat dalam borang.\n5. Klik "💾 Simpan".\n\n⚠️ Hanya Admin boleh mengedit data.'
+    tags: ['edit', 'ubah', 'kemaskini', 'betulkan', 'pinda'],
+    jawapan: 'Klik butang ✏️ di sebelah rekod, kemaskini maklumat dan klik Simpan.\n⚠️ Hanya Admin boleh mengedit data.'
   },
-
-  // ── Arahan: Padam Data ────────────────────────────────────
   {
-    tags: ['padam', 'delete', 'buang', 'hapus', 'remove'],
-    jawapan: 'Cara padam data:\n1. Pergi ke modul berkaitan.\n2. Cari rekod yang ingin dipadam.\n3. Klik butang 🗑️ di sebelah kanan rekod.\n4. Sahkan pemadaman dalam kotak dialog.\n\n⚠️ Hanya Admin boleh memadam data. Pemadaman adalah kekal.'
+    tags: ['padam', 'delete', 'buang', 'hapus'],
+    jawapan: 'Klik butang 🗑️ di sebelah rekod dan sahkan pemadaman.\n⚠️ Hanya Admin boleh memadam data.'
   },
-
-  // ── Arahan: Login ─────────────────────────────────────────
   {
-    tags: ['login', 'log masuk', 'masuk', 'kata laluan', 'password', 'sign in'],
-    jawapan: 'Cara log masuk:\n1. Klik butang "🔐 Log Masuk" di bahagian bawah sidebar kiri.\n2. Masukkan Login ID dan Kata Laluan anda.\n3. Klik "Log Masuk".\n\nJika lupa kata laluan, sila hubungi penyelaras UPIK untuk reset.'
+    tags: ['login', 'log masuk', 'masuk', 'kata laluan', 'password'],
+    jawapan: 'Klik butang "🔐 Log Masuk" di bawah sidebar, masukkan Login ID dan Kata Laluan.'
   },
-
-  // ── Arahan: Logout ────────────────────────────────────────
   {
-    tags: ['logout', 'log keluar', 'keluar', 'sign out'],
-    jawapan: 'Cara log keluar:\n1. Lihat bahagian bawah sidebar kiri.\n2. Klik butang "🚪 Log Keluar".\n\nSesi akan tamat secara automatik apabila tab pelayar ditutup.'
+    tags: ['logout', 'log keluar', 'keluar'],
+    jawapan: 'Klik butang "🚪 Log Keluar" di bahagian bawah sidebar kiri.'
   },
 
   // ── Arahan: Upload Fail ───────────────────────────────────
@@ -250,8 +258,8 @@ async function dinbotReply(input) {
     }
   }
 
-  // 3. Padankan FAQ
-  const faqMatch = _matchFaq(q);
+  // 3. Padankan FAQ dari sheet (dengan fallback statik)
+  const faqMatch = await _matchFaq(q);
   if (faqMatch) return faqMatch;
 
   // 4. Jawapan lalai
@@ -268,9 +276,12 @@ function _filterRows(rows, year) {
   return rows.filter(r => (r['Year'] || r['Tahun'] || '') === year);
 }
 
-function _matchFaq(q) {
-  for (const item of DINBOT_FAQ) {
-    if (item.tags.some(tag => q.includes(tag.toLowerCase()))) {
+async function _matchFaq(q) {
+  // Utamakan FAQ dari sheet
+  const sheetFaq = await _loadFaq();
+  const source = (sheetFaq && sheetFaq.length > 0) ? sheetFaq : _FAQ_FALLBACK;
+  for (const item of source) {
+    if (item.tags.some(tag => q.includes(tag))) {
       return item.jawapan;
     }
   }
