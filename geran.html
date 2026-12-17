@@ -110,12 +110,10 @@
     </div>
 
     <div class="form-section-title">📁 Link Dokumen (Google Drive)</div>
-    <div class="form-row">
+    <div class="form-row form-row-1">
       <div class="form-group"><label class="form-label">File Surat Tawaran (link)</label>
         <input type="url" class="form-control" id="f-file-surat" placeholder="https://drive.google.com/...">
-        <div class="form-hint">Upload ke <a href="https://drive.google.com/drive/folders/1OBq6qKko2TDqtmitrdWLo8H_U3ZetGKV" target="_blank" style="color:var(--accent)">Folder Geran</a></div></div>
-      <div class="form-group"><label class="form-label">File Laporan Lengkap (link)</label>
-        <input type="url" class="form-control" id="f-file-laporan" placeholder="https://drive.google.com/..."></div>
+        <div class="form-hint">Upload <strong>Surat tawaran, Surat tamat dan Laporan</strong> dalam satu file PDF ke <a href="https://drive.google.com/drive/folders/1OBq6qKko2TDqtmitrdWLo8H_U3ZetGKV" target="_blank" style="color:var(--accent)">📂 Folder Geran</a>, kemudian tampal link di sini.</div></div>
     </div>
 
     <div class="form-section-title">📝 Catatan</div>
@@ -189,7 +187,6 @@ function renderRows(rows){
     <td>${fmtVal(r['Year'])}</td>
     <td style="white-space:nowrap">
       ${docBtn('Surat Tawaran',r['File (Surat tawaran)'],'📨')}
-      ${docBtn('Laporan Lengkap',r['File (Laporan lengkap)'],'📋')}
     </td>
     ${admin?`<td style="white-space:nowrap"><button class="btn btn-icon" onclick="editRow('${escHtml(r['UID'])}')">✏️</button><button class="btn btn-icon" onclick="deleteRow('${escHtml(r['UID'])}')">🗑️</button></td>`:'<td class="admin-only" style="display:none"></td>'}
   </tr>`).join('');
@@ -209,7 +206,7 @@ async function editRow(uid){
         sv('f-title','Title Project');sv('f-agency','Agency/Company');sv('f-grant-type','Grant');sv('f-value','Value');
         sv('f-komersial-form','Commercialize');sv('f-date','Date of Completion');sv('f-duration','Duration (months)');
         sv('f-year-form','Year');sv('f-dept-form','Department');
-        sv('f-file-surat','File (Surat tawaran)');sv('f-file-laporan','File (Laporan lengkap)');sv('f-remarks','Remarks');
+        sv('f-file-surat','File (Surat tawaran)');sv('f-remarks','Remarks');
       } else showToast('Gagal: '+res.message,'error');
     }catch{ showToast('Ralat sambungan.','error'); }
     document.getElementById('form-submit-btn').disabled=false;
@@ -229,7 +226,7 @@ async function submitForm(){
   const data={'Team Leader':leader,'Teams member 1':v('f-m1'),'Teams member 2':v('f-m2'),'Teams member 3':v('f-m3'),'Teams member 4':v('f-m4'),'Teams member 5':v('f-m5'),
     'Title Project':title,'Agency/Company':agency,'Value':v('f-value'),'Grant':v('f-grant-type'),
     'Date of Completion':v('f-date'),'Duration (months)':v('f-duration'),'Commercialize':v('f-komersial-form'),
-    'Year':year,'Department':dept,'File (Surat tawaran)':v('f-file-surat'),'File (Laporan lengkap)':v('f-file-laporan'),'Remarks':v('f-remarks')};
+    'Year':year,'Department':dept,'File (Surat tawaran)':v('f-file-surat'),'Remarks':v('f-remarks')};
   try{
     const res=await callAppsScript(editUid?{action:'edit',sheet:SHEET_NAME,uid:editUid,data}:{action:'append',sheet:SHEET_NAME,data});
     if(res.result==='success'){showToast(editUid?'Dikemaskini!':'Disimpan! UID: '+res.uid,'success');closeForm();setTimeout(()=>loadData(),2000);}

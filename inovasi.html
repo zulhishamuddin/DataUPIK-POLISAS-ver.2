@@ -146,14 +146,10 @@
     </div>
 
     <div class="form-section-title">📁 Link Dokumen (Google Drive)</div>
-    <div class="form-row form-row-3">
+    <div class="form-row form-row-1">
       <div class="form-group"><label class="form-label">File Surat/Sijil (link)</label>
         <input type="url" class="form-control" id="f-file-sijil" placeholder="https://drive.google.com/...">
-        <div class="form-hint">Upload ke <a href="https://drive.google.com/drive/folders/13KQ8xhqZdwVxj59TFFzblYGW2eNgN1IP" target="_blank" style="color:var(--accent)">Folder Inovasi</a></div></div>
-      <div class="form-group"><label class="form-label">File Poster Inovasi (link)</label>
-        <input type="url" class="form-control" id="f-file-poster" placeholder="https://drive.google.com/..."></div>
-      <div class="form-group"><label class="form-label">File Gambar Produk (link)</label>
-        <input type="url" class="form-control" id="f-file-gambar" placeholder="https://drive.google.com/..."></div>
+        <div class="form-hint">Upload <strong>Sijil, Gambar Inovasi dan Surat</strong> dalam satu file PDF ke <a href="https://drive.google.com/drive/folders/13KQ8xhqZdwVxj59TFFzblYGW2eNgN1IP" target="_blank" style="color:var(--accent)">📂 Folder Inovasi</a>, kemudian tampal link di sini.</div></div>
     </div>
 
     <div class="form-section-title">🌍 SDG &amp; Catatan</div>
@@ -241,8 +237,6 @@ function renderRows(rows) {
     <td>${sdgTags(r['Sustainability Development Goals'])}</td>
     <td style="white-space:nowrap">
       ${docBtn('Surat/Sijil', r['File(Surat/Sijil)'], '📜')}
-      ${docBtn('Poster', r['File (Poster inovasi)'], '🖼️')}
-      ${docBtn('Gambar Produk', r['File (Gambar Produk)'], '📸')}
     </td>
     ${admin ? `<td style="white-space:nowrap">
       <button class="btn btn-icon" onclick="editRow('${escHtml(r['UID'])}')">✏️</button>
@@ -276,7 +270,7 @@ async function editRow(uid) {
         sv('f-achievement','Achievement'); sv('f-organizer','Organizer'); sv('f-industry','Industry or institutions involved in research & development');
         sv('f-date','Date of Completion'); sv('f-duration','Duration (months)');
         sv('f-year-form','Year'); sv('f-dept-form','Department'); sv('f-level-form','Level');
-        sv('f-file-sijil','File(Surat/Sijil)'); sv('f-file-poster','File (Poster inovasi)'); sv('f-file-gambar','File (Gambar Produk)');
+        sv('f-file-sijil','File(Surat/Sijil)');
         sv('f-sdg-form','Sustainability Development Goals'); sv('f-remarks','Remarks');
       } else showToast('Gagal: ' + res.message, 'error');
     } catch { showToast('Ralat sambungan.', 'error'); }
@@ -314,8 +308,7 @@ async function submitForm() {
     'Industry or institutions involved in research & development': v('f-industry'),
     'Date of Completion': v('f-date'), 'Duration (months)': v('f-duration'),
     'Year': year, 'Department': dept, 'Level': v('f-level-form'),
-    'File(Surat/Sijil)': v('f-file-sijil'), 'File (Poster inovasi)': v('f-file-poster'),
-    'File (Gambar Produk)': v('f-file-gambar'),
+    'File(Surat/Sijil)': v('f-file-sijil'),
     'Sustainability Development Goals': v('f-sdg-form'), 'Remarks': v('f-remarks'),
   };
   try {

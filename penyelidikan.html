@@ -188,17 +188,7 @@
       <div class="form-group">
         <label class="form-label">File Cover / eProceeding / Journal (link Google Drive)</label>
         <input type="url" class="form-control" id="f-file-cover" placeholder="https://drive.google.com/...">
-        <div class="form-hint">Upload fail ke <a href="https://drive.google.com/drive/folders/1qVR_U5nrpGLkynk9IuhpXGgYiSNI1dPp" target="_blank" style="color:var(--accent)">Folder Research</a> dahulu, kemudian tampal link di sini.</div>
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">File Isi Kandungan (link)</label>
-        <input type="url" class="form-control" id="f-file-isi" placeholder="https://drive.google.com/...">
-      </div>
-      <div class="form-group">
-        <label class="form-label">File Full Paper (link)</label>
-        <input type="url" class="form-control" id="f-file-paper" placeholder="https://drive.google.com/...">
+        <div class="form-hint">Upload <strong>Full Paper, Cover Proceeding, Jurnal, Sijil dan Surat</strong> dalam satu file PDF ke <a href="https://drive.google.com/drive/folders/1qVR_U5nrpGLkynk9IuhpXGgYiSNI1dPp" target="_blank" style="color:var(--accent)">📂 Folder Research</a>, kemudian tampal link di sini.</div>
       </div>
     </div>
 
@@ -306,8 +296,6 @@ function renderRows(rows) {
       <td>${sdgTags(r['Sustainability Development Goals'])}</td>
       <td style="white-space:nowrap">
         ${docBtn('File Cover', r['File cover eproceeding/journal bersama nombor penerbitan'], '📄')}
-        ${docBtn('Isi Kandungan', r['File Isi kandungan'], '📋')}
-        ${docBtn('Full Paper', r['File full paper'], '📑')}
       </td>
       ${admin ? `<td style="white-space:nowrap">
         <button class="btn btn-icon" title="Edit" onclick="editRow('${escHtml(r['UID'])}')">✏️</button>
@@ -329,7 +317,7 @@ function closeForm() {
 }
 function clearForm() {
   ['researcher-leader','authors-1','authors-2','authors-3','authors-4','title','publication','issn',
-   'grant-name','achievement','completion','duration','year-form','file-cover','file-isi','file-paper',
+   'grant-name','achievement','completion','duration','year-form','file-cover',
    'sdg-form','remarks'].forEach(id => {
     const el = document.getElementById('f-'+id);
     if (el) el.value = '';
@@ -363,7 +351,6 @@ async function editRow(uid) {
         setVal('f-date', 'Date of Completion'); setVal('f-duration', 'Duration (months)');
         setVal('f-dept-form', 'Department'); setVal('f-year-form', 'Year');
         setVal('f-file-cover', 'File cover eproceeding/journal bersama nombor penerbitan');
-        setVal('f-file-isi', 'File Isi kandungan'); setVal('f-file-paper', 'File full paper');
         setVal('f-sdg-form', 'Sustainability Development Goals'); setVal('f-remarks', 'Remarks');
       } else showToast('Gagal muatkan data: ' + res.message, 'error');
     } catch { showToast('Ralat sambungan.', 'error'); }
@@ -417,8 +404,6 @@ async function submitForm() {
     'Department': dept,
     'Year': year,
     'File cover eproceeding/journal bersama nombor penerbitan': document.getElementById('f-file-cover').value.trim() || NULL_VAL,
-    'File Isi kandungan': document.getElementById('f-file-isi').value.trim() || NULL_VAL,
-    'File full paper': document.getElementById('f-file-paper').value.trim() || NULL_VAL,
     'Sustainability Development Goals': document.getElementById('f-sdg-form').value.trim() || NULL_VAL,
     'Remarks': document.getElementById('f-remarks').value.trim() || NULL_VAL,
   };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Upload Folder — DataUPIK POLISAS</title>
+<title>Folder Download — DataUPIK POLISAS</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -13,19 +13,22 @@
   <main class="main-content">
     <div class="page-header">
       <div>
-        <div class="page-title">📁 Folder Upload Dokumen</div>
-        <div class="page-subtitle">Klik butang di bawah untuk membuka folder Google Drive dan upload dokumen berkaitan</div>
+        <div class="page-title">📁 Folder Download Dokumen</div>
+        <div class="page-subtitle">Klik butang di bawah untuk membuka folder Google Drive dan download dokumen berkaitan</div>
       </div>
     </div>
 
+    <!-- Auth gate — ditunjuk bila belum log masuk -->
+    <div id="auth-gate" class="alert alert-danger show" style="margin-bottom:20px;display:none">
+      🔐 <strong>Akses Terhad.</strong> Sila <a href="#" onclick="showLoginModal();return false" style="color:inherit;font-weight:600;text-decoration:underline">log masuk</a> untuk melihat folder download.
+    </div>
+
+    <!-- Kandungan — ditunjuk selepas log masuk -->
+    <div id="download-content" style="display:none">
+
     <!-- Info box -->
     <div class="alert alert-info show" style="margin-bottom:20px">
-      <strong>📌 Cara Upload Dokumen:</strong><br>
-      1. Klik butang <strong>"Buka Folder"</strong> untuk kategori berkaitan.<br>
-      2. Log masuk Google dengan akaun POLISAS anda.<br>
-      3. Upload fail (PDF/gambar) ke dalam folder tersebut.<br>
-      4. Klik kanan fail yang diupload → <strong>"Get link"</strong> → Copy link.<br>
-      5. Tampal link tersebut ke dalam form <strong>Tambah Data</strong> di halaman modul berkaitan.
+      📌 Log masuk Google dengan akaun POLISAS anda.
     </div>
 
     <div class="upload-grid">
@@ -65,28 +68,36 @@
       </div>
     </div>
 
-    <!-- Reminder -->
-    <div class="table-card" style="margin-top:8px">
-      <div class="table-card-header">
-        <div class="table-card-title">💡 Peringatan Penting</div>
-      </div>
-      <div style="padding:16px 18px">
-        <ul style="font-size:0.85rem;line-height:2;padding-left:20px;color:var(--text)">
-          <li>Pastikan fail yang diupload dalam format <strong>PDF</strong> atau gambar (JPG/PNG).</li>
-          <li>Namakan fail dengan format: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">NAMA_TAJUK_TAHUN.pdf</code></li>
-          <li>Selepas upload, tetapkan permission fail kepada <strong>"Anyone with the link can view"</strong> supaya link boleh dibuka dalam dashboard.</li>
-          <li>Link yang dicopy mesti dalam format: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">https://drive.google.com/file/d/...</code></li>
-          <li>Hubungi penyelaras UPIK jika ada masalah akses folder.</li>
-        </ul>
-      </div>
-    </div>
+    </div><!-- /download-content -->
 
   </main>
 </div>
 <script src="js/config.js"></script><script src="js/utils.js"></script>
 <script src="js/auth.js"></script><script src="js/components.js"></script>
 <script>
-document.addEventListener('DOMContentLoaded', () => { initPage('upload'); });
+document.addEventListener('DOMContentLoaded', () => {
+  initPage('upload');
+  checkDownloadAccess();
+});
+
+function checkDownloadAccess() {
+  const content  = document.getElementById('download-content');
+  const gate     = document.getElementById('auth-gate');
+  if (isLoggedIn()) {
+    if (content) content.style.display = '';
+    if (gate)    gate.style.display    = 'none';
+  } else {
+    if (content) content.style.display = 'none';
+    if (gate)    gate.style.display    = '';
+  }
+}
+
+// Re-semak akses selepas login berjaya (hook ke updateSidebarAuth)
+const _origUpdateSidebarAuth = updateSidebarAuth;
+function updateSidebarAuth() {
+  _origUpdateSidebarAuth();
+  checkDownloadAccess();
+}
 </script>
 </body>
 </html>

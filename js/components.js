@@ -86,9 +86,9 @@ function renderSidebar(active) {
       </a>
 
       <div class="nav-divider"></div>
-      <div class="nav-section-label">Upload Dokumen</div>
+      <div class="nav-section-label">Download Dokumen</div>
       <a href="upload-folder.html" class="nav-item ${active==='upload'?'active':''}" data-menu="upload">
-        <span class="nav-icon">📁</span> Folder Upload
+        <span class="nav-icon">📁</span> Folder Download
       </a>
 
       <div class="nav-section-label">Maklumat</div>

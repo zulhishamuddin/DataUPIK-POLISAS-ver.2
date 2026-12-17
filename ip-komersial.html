@@ -128,14 +128,10 @@
     </div>
 
     <div class="form-section-title">📁 Link Dokumen (Google Drive)</div>
-    <div class="form-row form-row-3">
+    <div class="form-row form-row-1">
       <div class="form-group"><label class="form-label">File Receipt (link)</label>
         <input type="url" class="form-control" id="f-file-receipt" placeholder="https://drive.google.com/...">
-        <div class="form-hint">Upload ke <a href="https://drive.google.com/drive/folders/1lW1bUwZIFVEpYwsY7uBUC_T9hEJvyhsh" target="_blank" style="color:var(--accent)">Folder IP</a></div></div>
-      <div class="form-group"><label class="form-label">File Certificate (link)</label>
-        <input type="url" class="form-control" id="f-file-cert" placeholder="https://drive.google.com/..."></div>
-      <div class="form-group"><label class="form-label">File Documents Register (link)</label>
-        <input type="url" class="form-control" id="f-file-doc" placeholder="https://drive.google.com/..."></div>
+        <div class="form-hint">Upload <strong>Resit bayaran, Borang pendaftaran dan Surat</strong> dalam satu file PDF ke <a href="https://drive.google.com/drive/folders/1lW1bUwZIFVEpYwsY7uBUC_T9hEJvyhsh" target="_blank" style="color:var(--accent)">📂 Folder IP</a>, kemudian tampal link di sini.</div></div>
     </div>
 
     <div class="form-section-title">📝 Catatan</div>
@@ -210,8 +206,6 @@ function renderRows(rows){
     <td>${fmtRm(r['Value (Nilai Perolehan)'])}</td>
     <td style="white-space:nowrap">
       ${docBtn('Receipt',r['File(Receipt)'],'🧾')}
-      ${docBtn('Certificate',r['File (Certificate)'],'🏅')}
-      ${docBtn('Documents',r['File (documents register)'],'📂')}
     </td>
     ${admin?`<td style="white-space:nowrap"><button class="btn btn-icon" onclick="editRow('${escHtml(r['UID'])}')">✏️</button><button class="btn btn-icon" onclick="deleteRow('${escHtml(r['UID'])}')">🗑️</button></td>`:'<td class="admin-only" style="display:none"></td>'}
   </tr>`).join('');
@@ -232,7 +226,7 @@ async function editRow(uid){
         sv('f-type-ip','Type of IP');sv('f-komersial-form','Commercialize');sv('f-consult','Consultancy Title');sv('f-grant','Grant name');
         sv('f-industry','Industry or institutions involved in research & development');sv('f-date-comp','Date of Completion');
         sv('f-year-form','Year');sv('f-dept-form','Department');sv('f-value','Value (Nilai Perolehan)');
-        sv('f-file-receipt','File(Receipt)');sv('f-file-cert','File (Certificate)');sv('f-file-doc','File (documents register)');sv('f-remarks','Remarks');
+        sv('f-file-receipt','File(Receipt)');sv('f-remarks','Remarks');
       } else showToast('Gagal: '+res.message,'error');
     }catch{ showToast('Ralat sambungan.','error'); }
     document.getElementById('form-submit-btn').disabled=false;
@@ -253,7 +247,7 @@ async function submitForm(){
     'Type of IP':v('f-type-ip'),'Consultancy Title':v('f-consult'),'Grant name':v('f-grant'),
     'Industry or institutions involved in research & development':v('f-industry'),'Date of Completion':v('f-date-comp'),
     'Commercialize':v('f-komersial-form'),'Year':year,'Department':dept,'Value (Nilai Perolehan)':v('f-value'),
-    'File(Receipt)':v('f-file-receipt'),'File (Certificate)':v('f-file-cert'),'File (documents register)':v('f-file-doc'),'Remarks':v('f-remarks')};
+    'File(Receipt)':v('f-file-receipt'),'Remarks':v('f-remarks')};
   try{
     const res=await callAppsScript(editUid?{action:'edit',sheet:SHEET_NAME,uid:editUid,data}:{action:'append',sheet:SHEET_NAME,data});
     if(res.result==='success'){showToast(editUid?'Dikemaskini!':'Disimpan! UID: '+res.uid,'success');closeForm();setTimeout(()=>loadData(),2000);}
