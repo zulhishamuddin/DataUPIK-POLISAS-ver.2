@@ -277,10 +277,10 @@ function _filterRows(rows, year) {
 }
 
 async function _matchFaq(q) {
-  // Utamakan FAQ dari sheet
+  // Gabungkan sheet FAQ + fallback statik (sheet diutamakan)
   const sheetFaq = await _loadFaq();
-  const source = (sheetFaq && sheetFaq.length > 0) ? sheetFaq : _FAQ_FALLBACK;
-  for (const item of source) {
+  const combined = [...(sheetFaq || []), ..._FAQ_FALLBACK];
+  for (const item of combined) {
     if (item.tags.some(tag => q.includes(tag))) {
       return item.jawapan;
     }
