@@ -736,3 +736,192 @@ textarea.form-control { resize: vertical; min-height: 70px; }
   .main-content { margin-left: 0 !important; margin-top: 0 !important; }
   .stat-card, .chart-card, .table-card { break-inside: avoid; }
 }
+
+/* ============================================================
+   DinBot — Floating Chat Assistant
+   ============================================================ */
+
+/* ── Floating Action Button ──────────────────────────────── */
+#dinbot-fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--primary-mid);
+  color: #fff;
+  border: none;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, transform 0.2s;
+}
+#dinbot-fab:hover { background: var(--primary-light); transform: scale(1.08); }
+#dinbot-fab.active { background: #374151; }
+
+/* ── Chat Window ─────────────────────────────────────────── */
+#dinbot-window {
+  position: fixed;
+  bottom: 88px;
+  right: 24px;
+  width: 340px;
+  max-height: 500px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  z-index: 1099;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px) scale(0.97);
+  transition: opacity 0.2s, transform 0.2s;
+}
+#dinbot-window.open {
+  opacity: 1;
+  pointer-events: all;
+  transform: translateY(0) scale(1);
+}
+
+/* ── Header ──────────────────────────────────────────────── */
+#dinbot-header {
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+#dinbot-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.5rem;
+}
+#dinbot-title { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+#dinbot-status { font-size: 0.7rem; opacity: 0.75; }
+#dinbot-close {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.1rem;
+  opacity: 0.75;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: opacity 0.15s;
+}
+#dinbot-close:hover { opacity: 1; background: rgba(255,255,255,0.15); }
+
+/* ── Messages Area ───────────────────────────────────────── */
+#dinbot-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f7f8fa;
+}
+#dinbot-messages::-webkit-scrollbar { width: 4px; }
+#dinbot-messages::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 4px; }
+
+/* ── Message Bubbles ─────────────────────────────────────── */
+.dinbot-msg { display: flex; }
+.dinbot-msg-user { justify-content: flex-end; }
+.dinbot-msg-bot  { justify-content: flex-start; }
+
+.dinbot-bubble {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  word-break: break-word;
+}
+.dinbot-msg-user .dinbot-bubble {
+  background: var(--primary-mid);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.dinbot-msg-bot .dinbot-bubble {
+  background: #fff;
+  color: #1f2328;
+  border: 1px solid #e5e7eb;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+/* ── Typing Indicator ────────────────────────────────────── */
+.dinbot-typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px !important;
+}
+.dinbot-typing span {
+  width: 7px;
+  height: 7px;
+  background: #9ca3af;
+  border-radius: 50%;
+  display: inline-block;
+  animation: dinbot-bounce 1.2s infinite ease-in-out;
+}
+.dinbot-typing span:nth-child(2) { animation-delay: 0.2s; }
+.dinbot-typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dinbot-bounce {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+  40%           { transform: translateY(-5px); opacity: 1; }
+}
+
+/* ── Input Area ──────────────────────────────────────────── */
+#dinbot-input-area {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-top: 1px solid #e5e7eb;
+  background: #fff;
+  flex-shrink: 0;
+}
+#dinbot-input {
+  flex: 1;
+  border: 1px solid #d1d5db;
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+#dinbot-input:focus { border-color: var(--accent); }
+#dinbot-send {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary-mid);
+  color: #fff;
+  border: none;
+  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+#dinbot-send:hover { background: var(--primary-light); }
+#dinbot-send:disabled { background: #9ca3af; cursor: not-allowed; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 480px) {
+  #dinbot-window {
+    right: 8px;
+    bottom: 80px;
+    width: calc(100vw - 16px);
+  }
+  #dinbot-fab { right: 12px; bottom: 16px; }
+}

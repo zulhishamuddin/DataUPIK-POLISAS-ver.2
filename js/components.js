@@ -194,4 +194,5 @@ function initPage(activeMenu) {
   renderHeader();
   renderSidebar(activeMenu);
   renderLoginModal();
+  if (typeof renderDinBot === 'function') renderDinBot();
 }
