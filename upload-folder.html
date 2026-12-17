@@ -20,7 +20,7 @@
 
     <!-- Auth gate — ditunjuk bila belum log masuk -->
     <div id="auth-gate" class="alert alert-danger show" style="margin-bottom:20px;display:none">
-      🔐 <strong>Akses Terhad.</strong> Sila <a href="#" onclick="showLoginModal();return false" style="color:inherit;font-weight:600;text-decoration:underline">log masuk</a> untuk melihat folder download.
+      🔐 <strong>Akses Terhad.</strong> Hanya <strong>Admin</strong> boleh mengakses Folder Download. Sila <a href="#" onclick="showLoginModal();return false" style="color:inherit;font-weight:600;text-decoration:underline">log masuk sebagai Admin</a>.
     </div>
 
     <!-- Kandungan — ditunjuk selepas log masuk -->
@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function checkDownloadAccess() {
   const content  = document.getElementById('download-content');
   const gate     = document.getElementById('auth-gate');
-  if (isLoggedIn()) {
+  if (isAdmin()) {
     if (content) content.style.display = '';
     if (gate)    gate.style.display    = 'none';
   } else {
