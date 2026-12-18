@@ -2,44 +2,63 @@
 //  DataUPIK POLISAS — Utiliti Umum (utils.js)
 // ============================================================
 
-// ── Parse CSV text kepada array of objects ───────────────────
-// Sel kosong digantikan dengan NULL_VAL ('null')
+// ── Parse CSV teks penuh — kendalikan quoted multiline fields ──
+// Scan char-by-char supaya newline dalam quoted field tidak
+// memotong rekod kepada baris berasingan.
 function parseCSV(text) {
-  const lines = text.trim().split('\n');
-  if (lines.length < 2) return [];
+  // Normalise line endings
+  const src = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQ = false;
+  let i = 0;
 
-  const headers = parseCsvLine(lines[0]);
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '"') {
+      if (inQ && src[i + 1] === '"') { field += '"'; i += 2; continue; } // escaped quote
+      inQ = !inQ;
+      i++; continue;
+    }
+    if (ch === ',' && !inQ) { row.push(field); field = ''; i++; continue; }
+    if (ch === '\n' && !inQ) {
+      row.push(field); field = '';
+      rows.push(row); row = [];
+      i++; continue;
+    }
+    field += ch; i++;
+  }
+  // flush last field/row
+  row.push(field);
+  if (row.some(v => v.trim() !== '')) rows.push(row);
 
-  return lines.slice(1).map(line => {
-    const vals = parseCsvLine(line);
-    const obj  = {};
-    headers.forEach((h, i) => {
-      const v = (vals[i] !== undefined) ? vals[i].trim() : '';
-      obj[h.trim()] = (v === '' || v === '""') ? NULL_VAL : v;
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => h.trim());
+  return rows.slice(1).map(cols => {
+    const obj = {};
+    headers.forEach((h, idx) => {
+      const v = (cols[idx] !== undefined) ? cols[idx].trim() : '';
+      obj[h] = (v === '' || v === '""') ? NULL_VAL : v;
     });
     return obj;
   }).filter(row => Object.values(row).some(v => v !== NULL_VAL));
 }
 
-// ── Parse satu baris CSV (handle quoted values) ───────────────
+// ── parseCsvLine masih ada untuk keserasian ───────────────────
 function parseCsvLine(line) {
-  const result = [];
-  let current  = '';
-  let inQuotes = false;
+  const row = [];
+  let field = '', inQ = false;
   for (let i = 0; i < line.length; i++) {
     const ch = line[i];
     if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
-      else { inQuotes = !inQuotes; }
-    } else if (ch === ',' && !inQuotes) {
-      result.push(current);
-      current = '';
-    } else {
-      current += ch;
-    }
+      if (inQ && line[i + 1] === '"') { field += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === ',' && !inQ) { row.push(field); field = ''; }
+    else field += ch;
   }
-  result.push(current);
-  return result;
+  row.push(field);
+  return row;
 }
 
 // ── Fetch satu sheet dan parse sebagai CSV ────────────────────
